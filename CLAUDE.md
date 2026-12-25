@@ -6,6 +6,8 @@ This repository is a catalog of independent Claude Code plugins, not an applicat
 - `plugins/<name>/`: one flat folder per plugin. Do not group plugins into subfolders; use `category`
   in the catalog entry.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before adding or changing a plugin and follow its rules.
+Before adding or changing a plugin, read and follow [CONTRIBUTING.md](CONTRIBUTING.md),
+[docs/PLUGIN-GUIDELINES.md](docs/PLUGIN-GUIDELINES.md) and [docs/SECURITY.md](docs/SECURITY.md). For
+versions, tags and rollback, see [docs/RELEASES.md](docs/RELEASES.md).
 In particular, bump `version` in `plugin.json` whenever a plugin changes, and run
 `claude plugin validate --strict` on both the repository root and the plugin.

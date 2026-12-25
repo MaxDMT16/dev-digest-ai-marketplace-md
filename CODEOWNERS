@@ -1,0 +1,7 @@
+# Who reviews what. The last matching line wins.
+# Owners need write access to this repository.
+
+* @MaxDMT16
+
+# To give a plugin its own owner, add a line below:
+# /plugins/my-plugin/ @github-login

@@ -5,6 +5,9 @@ Each plugin is a small unit you can install on its own.
 
 ## Install
 
+The repository is private: you need read access to it and working GitHub credentials for `git`, over SSH or
+through `gh auth login` and `gh auth setup-git`.
+
 Add the marketplace once:
 
 ```bash
@@ -33,3 +36,7 @@ None yet. The catalog lives in
 ## Contribute
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions are welcome from every role, not only engineers.
+
+- [Plugin guidelines](docs/PLUGIN-GUIDELINES.md): plugin structure, manifest and dependencies
+- [Security](docs/SECURITY.md): permissions, secrets and script review
+- [Releases](docs/RELEASES.md): versions, tags, updates and rollback
