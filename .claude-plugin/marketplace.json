@@ -1,0 +1,8 @@
+{
+  "name": "dev-digest-ai-marketplace-md",
+  "description": "Shared Claude Code plugins: skills, agents, hooks and workflows for any team and any stack.",
+  "owner": {
+    "name": "MaxDMT16"
+  },
+  "plugins": []
+}

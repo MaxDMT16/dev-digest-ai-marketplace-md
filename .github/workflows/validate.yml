@@ -1,0 +1,41 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install -g @anthropic-ai/claude-code
+
+      - name: Check catalog, dependencies and versions
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-marketplace.mjs $BASE_SHA
+
+      - name: Validate marketplace and plugins
+        run: |
+          # An empty catalog is allowed, but --strict fails on its "no plugins" warning.
+          if [ "$(jq '.plugins | length' .claude-plugin/marketplace.json)" -eq 0 ]; then
+            claude plugin validate .
+          else
+            claude plugin validate --strict .
+          fi
+          status=0
+          for dir in plugins/*/; do
+            [ -d "$dir" ] || continue
+            claude plugin validate --strict "$dir" || status=1
+          done
+          exit $status
