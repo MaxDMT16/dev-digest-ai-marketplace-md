@@ -47,4 +47,6 @@ stacks the agents follow the plan and your project's rules.
   names, never messages. They write only to the ledger. If you name a merged pull or merge request, Claude asks its
   host for the merge time with the host's command-line tool (for example `gh`), or asks you.
 
-Prices in `workflow-retro` cover a few models. For others the cost is shown as `n/a`.
+`workflow-retro` computes cost from the published list prices in `skills/workflow-retro/pricing.json` (dated there;
+fast mode and US-only surcharges are not modelled). For a model that is not listed the cost is shown as `n/a`, and a
+sum that leaves it out as a lower bound.

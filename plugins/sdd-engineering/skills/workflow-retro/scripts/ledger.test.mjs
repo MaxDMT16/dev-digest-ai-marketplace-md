@@ -63,13 +63,13 @@ test('cost takes the larger lower bound and marks unpriced models', () => {
   write(path.join(root, 'resumed/subagents/agent-2.jsonl'), [msg('d', 1)]);
   assert.equal(cells(row(root, ['resumed'])).cost, `$${(2 * EACH).toFixed(2)}`);
   write(path.join(root, 'hk.jsonl'), [msg('e', 0)]);
-  write(path.join(root, 'hk/subagents/agent-3.jsonl'), [msg('f', 1, 'claude-haiku-5-5')]);
+  write(path.join(root, 'hk/subagents/agent-3.jsonl'), [msg('f', 1, 'claude-unpriced-1')]);
   assert.equal(cells(row(root, ['hk'])).cost, `≥ $${EACH.toFixed(2)}`);
 });
 
 test('an unpriced main thread keeps the priced part, and nothing priced is n/a', () => {
   const root = tmp();
-  const haiku = 'claude-haiku-5-5';
+  const haiku = 'claude-unpriced-1';
   write(path.join(root, 'mixed.jsonl'), [msg('a', 0), msg('b', 1, haiku)]);
   write(path.join(root, 'mixed/subagents/agent-1.jsonl'), [msg('c', 2)]);
   assert.equal(cells(row(root, ['mixed'])).cost, `≥ $${(2 * EACH).toFixed(2)}`);

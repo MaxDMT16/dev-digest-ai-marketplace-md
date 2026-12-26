@@ -28,14 +28,18 @@ export const T = {
 const family = (m) => (/opus/i.test(m || '') ? 'opus' : /sonnet/i.test(m || '') ? 'sonnet' : /haiku/i.test(m || '') ? 'haiku' : null);
 const priceFor = (model) => PRICING.perMTok[String(model || '').replace(/-\d{8}$/, '')] ?? null;
 
+// Cost of ONE request: a model with `longPrompt` rates is priced by the prompt length of that request,
+// so never pass summed usage. Fast mode and US-only surcharges are not modelled.
 export function costOf(usage, model) {
-  const p = priceFor(model);
+  let p = priceFor(model);
   if (!p) return null;
   const w5 = usage.cacheWrite5m, w1 = usage.cacheWrite1h;
+  if (p.longPrompt && usage.input + usage.cacheRead + w5 + w1 > p.longPrompt.overTokens) p = p.longPrompt;
   return (usage.input * p.input + usage.output * p.output + usage.cacheRead * p.cacheRead + w5 * p.cacheWrite5m + w1 * p.cacheWrite1h) / 1e6;
 }
 
-const emptyUsage = () => ({ input: 0, output: 0, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0 });
+// `usd` is summed request by request; it stays 0 for a model without a price (see priceFor).
+const emptyUsage = () => ({ input: 0, output: 0, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0, usd: 0 });
 
 function* jsonlRows(file) {
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
@@ -70,15 +74,19 @@ export function scanFile(file) {
       if (m.usage && !seen.has(key)) {
         seen.add(key);
         const u = m.usage;
-        const acc = (byModel[m.model ?? 'unknown'] ??= emptyUsage());
-        acc.input += u.input_tokens ?? 0;
-        acc.output += u.output_tokens ?? 0;
-        acc.cacheRead += u.cache_read_input_tokens ?? 0;
+        const model = m.model ?? 'unknown';
+        const req = emptyUsage();
+        req.input = u.input_tokens ?? 0;
+        req.output = u.output_tokens ?? 0;
+        req.cacheRead = u.cache_read_input_tokens ?? 0;
         const cc = u.cache_creation;
         if (cc && (cc.ephemeral_5m_input_tokens != null || cc.ephemeral_1h_input_tokens != null)) {
-          acc.cacheWrite5m += cc.ephemeral_5m_input_tokens ?? 0;
-          acc.cacheWrite1h += cc.ephemeral_1h_input_tokens ?? 0;
-        } else acc.cacheWrite5m += u.cache_creation_input_tokens ?? 0;
+          req.cacheWrite5m = cc.ephemeral_5m_input_tokens ?? 0;
+          req.cacheWrite1h = cc.ephemeral_1h_input_tokens ?? 0;
+        } else req.cacheWrite5m = u.cache_creation_input_tokens ?? 0;
+        req.usd = costOf(req, model) ?? 0;
+        const acc = (byModel[model] ??= emptyUsage());
+        for (const k of Object.keys(acc)) acc[k] += req[k];
       }
     }
     if (o.type === 'user' && o.toolUseResult && typeof o.toolUseResult === 'object') {
@@ -113,8 +121,7 @@ function costByModel(byModel) {
   const unknown = [];
   for (const [m, u] of Object.entries(byModel)) {
     if (!totalTok(u)) continue; // e.g. `<synthetic>` error entries: nothing to price
-    const c = costOf(u, m);
-    if (c === null) unknown.push(m); else cost += c;
+    if (!priceFor(m)) unknown.push(m); else cost += u.usd;
   }
   return { cost, unknown };
 }
@@ -226,7 +233,11 @@ export function analyze({ projectDir, sessionArg, agentsDir = path.join(process.
   const mainCost = costByModel(main.byModel);
   for (const m of mainCost.unknown) flags.push(`main thread: no verified price for ${m}, cost excluded`);
   const mainCostUSD = mainCost.unknown.length ? null : mainCost.cost;
-  const subCostKnown = agents.reduce((s, a) => s + (a.costUSD ?? 0), 0);
+  const priced = agents.filter((a) => a.costKnown);
+  const subCostKnown = priced.reduce((s, a) => s + a.costUSD, 0);
+  // No agent priced means unknown, not free; some priced means the sum is a lower bound.
+  const subagentsCostUSD = agents.length && !priced.length ? null : subCostKnown;
+  if (priced.length && priced.length < agents.length) flags.push(`subagent cost is a lower bound: ${agents.length - priced.length} of ${agents.length} agents have no verified price`);
   const computed = subCostKnown + mainCost.cost;
   const allKnown = agents.every((a) => a.costKnown) && mainCost.unknown.length === 0;
   const reported = main.costState?.totalCostUSD ?? null;
@@ -241,20 +252,19 @@ export function analyze({ projectDir, sessionArg, agentsDir = path.join(process.
   }
   const csu = main.costState?.modelUsage ?? {};
   const byModel = Object.fromEntries(Object.entries({ ...mergedByModel, ...Object.fromEntries(Object.keys(csu).map((m) => [m, mergedByModel[m] ?? emptyUsage()])) }).map(([m, u]) => [m, {
-    tokens: totalTok(u), computedUSD: costOf(u, m), costStateUSD: csu[m]?.costUSD ?? null,
+    tokens: totalTok(u), computedUSD: priceFor(m) && totalTok(u) ? u.usd : null, costStateUSD: csu[m]?.costUSD ?? null,
     costStateTokens: csu[m] ? csu[m].inputTokens + csu[m].outputTokens + csu[m].cacheReadInputTokens + csu[m].cacheCreationInputTokens : null,
   }]));
 
   for (const [m, v] of Object.entries(byModel)) {
     if (v.costStateTokens && Math.abs(v.tokens - v.costStateTokens) / v.costStateTokens > 0.05) flags.push(`${m}: transcripts hold ${v.tokens} tokens, cost-state ${v.costStateTokens}; the gap is calls with no transcript (side queries, compaction) so computed $ is a lower bound`);
   }
-  const subTotal = agents.reduce((s, a) => s + (a.costUSD ?? 0), 0);
-  const signals = buildSignals(agents, subTotal);
+  const signals = buildSignals(agents, subCostKnown);
 
   const totals = {
     sessionDurationMs: main.first !== null ? main.activeMs : null, sessionSpanMs: main.first !== null ? main.last - main.first : null,
     agentCount: agents.length, maxDepth: agents.reduce((m, a) => Math.max(m, a.depth), 0),
-    mainCostUSD, subagentsCostUSD: subCostKnown, computedUSD: allKnown ? computed : null, costStateUSD: reported,
+    mainCostUSD, subagentsCostUSD, computedUSD: allKnown ? computed : null, costStateUSD: reported,
     diffPct, mainTokens: totalTok(mainUsage), subagentTokens: agents.reduce((s, a) => s + a.tokens, 0),
   };
   const out = { session: { id: sess.id, fallbackToLatest: sess.fallback }, totals, byModel, agents: agents.map(slim), signals, flags: [...new Set(flags)], pricingAsOf: PRICING.asOf };

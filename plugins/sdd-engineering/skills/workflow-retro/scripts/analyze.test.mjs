@@ -27,7 +27,7 @@ function fixture() {
   // depth 1 agent that spawns a depth 2 researcher.
   write(path.join(sub, 'agent-aaa.jsonl'), [asst('a1', 'claude-opus-5-5', usage(0, 1000, 100000, 0), [spawn('tu2', 'researcher', 'Trace')], 0), result('tu2', 'bbb'), asst('a2', 'claude-opus-5-5', usage(10, 10), [], 5)]);
   fs.writeFileSync(path.join(sub, 'agent-aaa.meta.json'), JSON.stringify({ agentType: 'spec-creator', toolUseId: 'tu1', spawnDepth: 1, requestShape: 'background', description: 'Write spec', finished: true }));
-  write(path.join(sub, 'agent-bbb.jsonl'), [asst('b1', 'claude-haiku-5-5', usage(10, 10), [], 2)]);
+  write(path.join(sub, 'agent-bbb.jsonl'), [asst('b1', 'claude-unpriced-1', usage(10, 10), [], 2)]);
   fs.writeFileSync(path.join(sub, 'agent-bbb.meta.json'), JSON.stringify({ agentType: 'researcher', toolUseId: 'tu2', spawnDepth: 2, parentAgentId: 'aaa', requestShape: 'foreground', description: 'Trace' }));
   // agent without meta: type and parent come from spawn records.
   write(path.join(root, sid, 'subagents', 'agent-ccc.jsonl'), [asst('c1', 'claude-sonnet-5-5', usage(10, 10), [], 3)]);
@@ -37,8 +37,83 @@ function fixture() {
 test('costOf uses verified prices and returns null for unknown models', () => {
   const u = { input: 1e6, output: 1e6, cacheRead: 1e6, cacheWrite5m: 1e6, cacheWrite1h: 1e6 };
   assert.equal(costOf(u, 'claude-sonnet-5-5'), 2 + 10 + 0.1 + 2.5 + 4);
-  assert.equal(costOf(u, 'claude-haiku-5-5'), null);
+  assert.equal(costOf(u, 'claude-unpriced-1'), null);
   assert.equal(costOf(u, 'claude-opus-5-5-20261201'), 4 + 20 + 0.2 + 5 + 8);
+});
+
+test('every listed model has its published prices', () => {
+  // input, cacheWrite5m, cacheWrite1h, cacheRead, output in USD per 1M tokens
+  const prices = {
+    'claude-fable-5-2': [8, 10, 16, 0.2, 40],
+    'claude-fable-5-1': [10, 12.5, 20, 0.25, 50],
+    'claude-fable-5': [10, 12.5, 20, 1, 50],
+    'claude-opus-5-6': [4, 5, 8, 0.2, 20],
+    'claude-opus-5-5': [4, 5, 8, 0.2, 20],
+    'claude-opus-5': [5, 6.25, 10, 0.5, 25],
+    'claude-sonnet-5-6': [2, 2.5, 4, 0.1, 10],
+    'claude-sonnet-5-5': [2, 2.5, 4, 0.1, 10],
+    'claude-sonnet-5': [2, 2.5, 4, 0.2, 10],
+    'claude-haiku-5-5': [0.1, 0.125, 0.2, 0.01, 0.5],
+  };
+  const keys = ['input', 'cacheWrite5m', 'cacheWrite1h', 'cacheRead', 'output'];
+  for (const [model, rates] of Object.entries(prices)) {
+    // 10k tokens of one kind at a time keeps the prompt under Haiku's threshold.
+    const got = keys.map((k) => costOf({ input: 0, output: 0, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0, [k]: 1e4 }, model) * 100);
+    got.forEach((v, i) => assert.ok(Math.abs(v - rates[i]) < 1e-9, `${model} ${keys[i]}: ${v}, expected ${rates[i]}`));
+  }
+});
+
+const req = (o) => ({ input: 0, output: 0, cacheRead: 0, cacheWrite5m: 0, cacheWrite1h: 0, ...o });
+const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} != ${expected}`);
+
+test('Haiku 5.5 is priced by the prompt length of the request', () => {
+  const haiku = 'claude-haiku-5-5';
+  close(costOf(req({ input: 100_000, output: 1000 }), haiku), (100_000 * 0.1 + 1000 * 0.5) / 1e6);
+  close(costOf(req({ input: 100_001, output: 1000 }), haiku), (100_001 * 0.5 + 1000 * 2.5) / 1e6);
+  close(costOf(req({ input: 100_001, output: 1000 }), `${haiku}-20261201`), (100_001 * 0.5 + 1000 * 2.5) / 1e6);
+  // the prompt is input + cache read + both cache writes
+  close(costOf(req({ input: 10, cacheRead: 60_000, cacheWrite5m: 30_000, cacheWrite1h: 10_000 }), haiku), (10 * 0.5 + 60_000 * 0.05 + 30_000 * 0.625 + 10_000 * 1) / 1e6);
+  // output is not part of the prompt
+  close(costOf(req({ input: 10, output: 200_000 }), haiku), (10 * 0.1 + 200_000 * 0.5) / 1e6);
+});
+
+test('the tier is chosen per request, not on the summed usage', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'workflow-retro-'));
+  const sub = path.join(root, 's', 'subagents');
+  fs.mkdirSync(sub, { recursive: true });
+  const haiku = 'claude-haiku-5-5';
+  // two short requests that together are over the threshold, then one long request
+  write(path.join(root, 's.jsonl'), [asst('m1', haiku, usage(60_000, 100)), asst('m2', haiku, usage(10, 100, 60_000)), asst('m3', haiku, usage(10, 100, 100_000))]);
+  write(path.join(sub, 'agent-h.jsonl'), [asst('h1', haiku, usage(60_000, 0)), asst('h2', haiku, usage(60_000, 0))]);
+  const r = analyze({ projectDir: root, sessionArg: 's' });
+  const mainUSD = (60_000 * 0.1 + 10 * 0.1 + 60_000 * 0.01 + 300 * 0.5 - 100 * 0.5 + 10 * 0.5 + 100_000 * 0.05 + 100 * 2.5) / 1e6;
+  const agentUSD = (120_000 * 0.1) / 1e6;
+  close(r.totals.mainCostUSD, mainUSD);
+  close(r.agents[0].costUSD, agentUSD);
+  close(r.totals.computedUSD, mainUSD + agentUSD);
+  close(r.byModel[haiku].computedUSD, mainUSD + agentUSD);
+});
+
+test('subagent cost is n/a when no subagent can be priced, a flagged lower bound when only some can', () => {
+  const make = (models) => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'workflow-retro-'));
+    const sub = path.join(root, 's', 'subagents');
+    fs.mkdirSync(sub, { recursive: true });
+    write(path.join(root, 's.jsonl'), [asst('m', 'claude-sonnet-5-5', usage(10, 10))]);
+    models.forEach((model, i) => write(path.join(sub, `agent-${i}.jsonl`), [asst(`a${i}`, model, usage(10, 10))]));
+    return analyze({ projectDir: root, sessionArg: 's' });
+  };
+  const lowerBound = (r) => r.flags.filter((f) => f.startsWith('subagent cost is a lower bound'));
+
+  const none = make(['claude-unpriced-1', 'claude-unpriced-1']);
+  assert.equal(none.totals.subagentsCostUSD, null);
+  assert.deepEqual(lowerBound(none), []);
+
+  const some = make(['claude-unpriced-1', 'claude-sonnet-5-5']);
+  close(some.totals.subagentsCostUSD, (10 * 2 + 10 * 10) / 1e6);
+  assert.deepEqual(lowerBound(some), ['subagent cost is a lower bound: 1 of 2 agents have no verified price']);
+
+  assert.equal(make([]).totals.subagentsCostUSD, 0);
 });
 
 test('builds the tree with depth and parents, dedupes usage by message.id', () => {
@@ -72,7 +147,7 @@ test('unknown model excludes cost instead of guessing and flags the total as par
   const bbb = r.agents.find((a) => a.id === 'bbb');
   assert.equal(bbb.costUSD, null);
   assert.equal(r.totals.computedUSD, null);
-  assert.ok(r.flags.some((f) => f.includes('no verified price for claude-haiku-5-5')));
+  assert.ok(r.flags.some((f) => f.includes('no verified price for claude-unpriced-1')));
 });
 
 test('output never contains transcript text fields', () => {
@@ -85,11 +160,11 @@ test('output never contains transcript text fields', () => {
 
 test('an unpriced main thread has no cost instead of $0.00, and is flagged', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'workflow-retro-'));
-  write(path.join(root, 's.jsonl'), [asst('m', 'claude-haiku-5-5', usage(10, 10)), asst('n', 'claude-sonnet-5-5', usage(10, 10))]);
+  write(path.join(root, 's.jsonl'), [asst('m', 'claude-unpriced-1', usage(10, 10)), asst('n', 'claude-sonnet-5-5', usage(10, 10))]);
   const r = analyze({ projectDir: root, sessionArg: 's' });
   assert.equal(r.totals.mainCostUSD, null);
   assert.equal(r.totals.computedUSD, null);
-  assert.ok(r.flags.some((f) => f.includes('main thread: no verified price for claude-haiku-5-5')));
+  assert.ok(r.flags.some((f) => f.includes('main thread: no verified price for claude-unpriced-1')));
   assert.match(r.tree[0], /^main · 40 tok · n\/a$/);
   assert.ok(renderMermaid(r).includes('40 tok · n/a'));
 });
@@ -100,6 +175,15 @@ test('a model that used no tokens does not make the cost unknown', () => {
   const r = analyze({ projectDir: root, sessionArg: 's' });
   assert.ok(Math.abs(r.totals.mainCostUSD - (10 * 2 + 10 * 10) / 1e6) < 1e-12);
   assert.ok(!r.flags.some((f) => f.includes('no verified price')));
+});
+
+test('a model that only cost-state knows has no computed cost, not $0.00', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'workflow-retro-'));
+  const state = { costUSD: 0.5, inputTokens: 1000, outputTokens: 10, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 };
+  write(path.join(root, 's.jsonl'), [asst('m', 'claude-sonnet-5-5', usage(10, 10)), { type: 'cost-state', totalCostUSD: 0.5, modelUsage: { 'claude-haiku-5-5': state } }]);
+  const r = analyze({ projectDir: root, sessionArg: 's' });
+  assert.equal(r.byModel['claude-haiku-5-5'].computedUSD, null);
+  assert.equal(r.byModel['claude-haiku-5-5'].costStateUSD, 0.5);
 });
 
 test('signals: nesting, mechanical role on opus, high cache, duplicates', () => {
