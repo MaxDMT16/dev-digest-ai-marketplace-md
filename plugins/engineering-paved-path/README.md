@@ -1,7 +1,8 @@
 # engineering-paved-path
 
 Skills with the recommended way to build TypeScript web projects. Claude loads a skill when the task needs it;
-you can also call one directly, for example `/engineering-paved-path:zod`.
+you can also call one directly, for example `/engineering-paved-path:zod`. The exception is `next-best-practices`,
+which only Claude loads (`user-invocable: false`).
 
 | Area | Skills |
 | :- | :- |

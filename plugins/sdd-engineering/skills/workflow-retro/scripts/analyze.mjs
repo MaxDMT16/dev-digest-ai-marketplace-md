@@ -112,6 +112,7 @@ function costByModel(byModel) {
   let cost = 0;
   const unknown = [];
   for (const [m, u] of Object.entries(byModel)) {
+    if (!totalTok(u)) continue; // e.g. `<synthetic>` error entries: nothing to price
     const c = costOf(u, m);
     if (c === null) unknown.push(m); else cost += c;
   }
@@ -223,8 +224,10 @@ export function analyze({ projectDir, sessionArg, agentsDir = path.join(process.
   // Main thread and totals.
   const mainUsage = sumUsage(main.byModel);
   const mainCost = costByModel(main.byModel);
+  for (const m of mainCost.unknown) flags.push(`main thread: no verified price for ${m}, cost excluded`);
+  const mainCostUSD = mainCost.unknown.length ? null : mainCost.cost;
   const subCostKnown = agents.reduce((s, a) => s + (a.costUSD ?? 0), 0);
-  const computed = subCostKnown + (mainCost.cost ?? 0);
+  const computed = subCostKnown + mainCost.cost;
   const allKnown = agents.every((a) => a.costKnown) && mainCost.unknown.length === 0;
   const reported = main.costState?.totalCostUSD ?? null;
   const diffPct = reported && allKnown ? ((computed - reported) / reported) * 100 : null;
@@ -251,7 +254,7 @@ export function analyze({ projectDir, sessionArg, agentsDir = path.join(process.
   const totals = {
     sessionDurationMs: main.first !== null ? main.activeMs : null, sessionSpanMs: main.first !== null ? main.last - main.first : null,
     agentCount: agents.length, maxDepth: agents.reduce((m, a) => Math.max(m, a.depth), 0),
-    mainCostUSD: mainCost.cost, subagentsCostUSD: subCostKnown, computedUSD: allKnown ? computed : null, costStateUSD: reported,
+    mainCostUSD, subagentsCostUSD: subCostKnown, computedUSD: allKnown ? computed : null, costStateUSD: reported,
     diffPct, mainTokens: totalTok(mainUsage), subagentTokens: agents.reduce((s, a) => s + a.tokens, 0),
   };
   const out = { session: { id: sess.id, fallbackToLatest: sess.fallback }, totals, byModel, agents: agents.map(slim), signals, flags: [...new Set(flags)], pricingAsOf: PRICING.asOf };

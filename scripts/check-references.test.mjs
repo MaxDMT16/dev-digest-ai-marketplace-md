@@ -149,6 +149,32 @@ test("accepts bold for the file's own name", () => {
   assert.deepEqual(check(root), []);
 });
 
+const GENERIC = [
+  "security-reviewer", "test-writer", "doc-writer", "implementer-ui", "LLMProvider", "MockGitClient",
+  "LocalSecretsProvider", "reviewer-core", "agent-runner", "run-executor", "repo-intel", "format-cost",
+  "SeverityBadge", "vendor/shared", "engineering-insights", "skills-lock", "INSIGHTS.md", "MaxDMT16",
+];
+
+test("accepts the source project's generic names in a plugin that was not extracted from it", () => {
+  put("other/README.md", `${GENERIC.join("\n")}\n`);
+  assert.deepEqual(check(root), []);
+});
+
+for (const name of ["research-tools", "architecture-review"]) {
+  test(`rejects a generic name in the extracted plugin ${name}`, () => {
+    put(`${name}/.claude-plugin/plugin.json`, JSON.stringify({ name, version: "1.0.0" }));
+    put(`${name}/README.md`, "Ask the security-reviewer.\n");
+    failsWith(/"security-reviewer" belongs to the source project/);
+  });
+}
+
+for (const word of ["DevDigest", "@devdigest/shared", "dev_digest", "Dev Digest", "dev-digest"]) {
+  test(`rejects the source project's identity in any plugin: ${word}`, () => {
+    put("other/README.md", `See ${word}.\n`);
+    failsWith(/belongs to the source project/);
+  });
+}
+
 test("accepts ordinary words that contain project names", () => {
   put("engineering-paved-path/skills/zod/notes.md", "Share your insights. Use mockGithub in tests.\n");
   assert.deepEqual(check(root), []);

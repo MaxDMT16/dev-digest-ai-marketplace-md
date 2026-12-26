@@ -8,11 +8,14 @@ import { pathToFileURL } from "node:url";
 
 const TEXT = new Set([".md", ".mdc", ".json", ".mjs", ".js", ".cjs", ".ts", ".tsx", ".py", ".sh", ".yaml", ".yml", ".toml", ".html", ".txt"]);
 
-// Names from the source project. Forbidden in every plugin file.
-const IDENTITY =
-  /dev[-_ ]?digest|MaxDMT16|reviewer-core|agent-runner|LocalSecrets\w*|LLMProvider|repo-intel|run-executor|format-(?:usage|cost)\b|SeverityBadge|RunCostBadge|PrFindings\w*|vendor\/(?:shared|ui)|pr-self-review|engineering-insights|agents-retro|sdd-implement|implementer-ui|test-writer|security-reviewer|doc-writer|skills-lock|run-retro-session/gi;
+// The source project itself. Forbidden in every plugin file.
+const IDENTITY = /dev[-_ ]?digest/gi;
+// Its components, code and people. These are ordinary names elsewhere, so they are forbidden only in the plugins
+// extracted from it (see EXTRACTED), in all of their files.
+const GENERIC =
+  /MaxDMT16|reviewer-core|agent-runner|LocalSecrets\w*|LLMProvider|repo-intel|run-executor|format-(?:usage|cost)\b|SeverityBadge|RunCostBadge|PrFindings\w*|vendor\/(?:shared|ui)|pr-self-review|engineering-insights|agents-retro|sdd-implement|implementer-ui|test-writer|security-reviewer|doc-writer|skills-lock|run-retro-session/gi;
 // Names where the case is part of the name, so ordinary words such as "insights" or "mockGithub" pass.
-const IDENTITY_CASE = /\bINSIGHTS\b|Mock(?:LLM|Git)\w*/g;
+const GENERIC_CASE = /\bINSIGHTS\b|Mock(?:LLM|Git)\w*/g;
 
 // The source project's layout and habits. Forbidden where the text gives instructions about a project.
 const LAYOUT =
@@ -22,8 +25,9 @@ const LAYOUT =
 // so a shorter fence inside a longer one does not end it. Indented fences (in lists) count too.
 const FENCE = /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[`~]*[ \t]*$/gm;
 
-// Where the layout rule applies: plugins extracted from the source project. A list names the skills that were
-// rewritten; the plugin's other skills are third-party copies, where `server/` is an ordinary example.
+// Plugins extracted from the source project: the generic names and the layout rule apply to them. For the layout
+// rule, a list names the skills that were rewritten; the plugin's other skills are third-party copies, where
+// `server/` is an ordinary example.
 const EXTRACTED = {
   "engineering-paved-path": ["onion-architecture", "frontend-architecture", "unit-testing"],
   "research-tools": "all",
@@ -113,7 +117,8 @@ export function check(root) {
       for (const allowed of ALLOWED[pluginPath] ?? []) text = blank(text, new RegExp(escape(allowed), "g"));
 
       // One report per place: "MockLLMProvider" also matches "LLMProvider", so skip matches inside an earlier one.
-      const found = [...text.matchAll(IDENTITY), ...text.matchAll(IDENTITY_CASE)].sort((a, b) => a.index - b.index);
+      const patterns = Object.hasOwn(EXTRACTED, plugin) ? [IDENTITY, GENERIC, GENERIC_CASE] : [IDENTITY];
+      const found = patterns.flatMap((p) => [...text.matchAll(p)]).sort((a, b) => a.index - b.index);
       let reportedUntil = 0;
       for (const m of found) {
         if (m.index < reportedUntil) continue;

@@ -83,6 +83,25 @@ test('output never contains transcript text fields', () => {
   assert.ok(!json.includes('"content"'));
 });
 
+test('an unpriced main thread has no cost instead of $0.00, and is flagged', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'workflow-retro-'));
+  write(path.join(root, 's.jsonl'), [asst('m', 'claude-haiku-5-5', usage(10, 10)), asst('n', 'claude-sonnet-5-5', usage(10, 10))]);
+  const r = analyze({ projectDir: root, sessionArg: 's' });
+  assert.equal(r.totals.mainCostUSD, null);
+  assert.equal(r.totals.computedUSD, null);
+  assert.ok(r.flags.some((f) => f.includes('main thread: no verified price for claude-haiku-5-5')));
+  assert.match(r.tree[0], /^main · 40 tok · n\/a$/);
+  assert.ok(renderMermaid(r).includes('40 tok · n/a'));
+});
+
+test('a model that used no tokens does not make the cost unknown', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'workflow-retro-'));
+  write(path.join(root, 's.jsonl'), [asst('m', 'claude-sonnet-5-5', usage(10, 10)), asst('n', '<synthetic>', usage(0, 0))]);
+  const r = analyze({ projectDir: root, sessionArg: 's' });
+  assert.ok(Math.abs(r.totals.mainCostUSD - (10 * 2 + 10 * 10) / 1e6) < 1e-12);
+  assert.ok(!r.flags.some((f) => f.includes('no verified price')));
+});
+
 test('signals: nesting, mechanical role on opus, high cache, duplicates', () => {
   const mk = (o) => ({ id: 'x', type: 'general-purpose', parent: 'main', depth: 1, description: null, model: 'claude-sonnet-5-5', mode: 'background', tokens: 100, cacheHit: null, costUSD: 0.1, tools: 10, startMs: 0, endMs: 10, expectedModel: null, ...o });
   const agents = [

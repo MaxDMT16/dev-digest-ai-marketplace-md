@@ -28,7 +28,7 @@ The script is plain Node >= 22, no dependencies. Run it from the project root. `
 
 ## Rules
 
-- `costUSD: null` means no verified price for that model. Show `n/a`, never estimate. Prices live in [pricing.json](pricing.json) and are maintained with the plugin. For a model that is not there, say so and suggest reporting it to the plugin's maintainers; do not edit the installed file, an update overwrites it.
+- `costUSD: null` (or `totals.mainCostUSD: null`) means no verified price for that model. Show `n/a`, never estimate. Prices live in [pricing.json](pricing.json) and are maintained with the plugin. For a model that is not there, say so and suggest reporting it to the plugin's maintainers; do not edit the installed file, an update overwrites it.
 - The computed total is a lower bound when `flags` mention a token gap: some calls (side queries, compaction) have no transcript.
 - Durations are active time: gaps over 10 minutes (an agent resumed later) are not counted.
 - Output is JSON with no message bodies. Keep it that way: if you extend the script, read ids, numbers and names only.

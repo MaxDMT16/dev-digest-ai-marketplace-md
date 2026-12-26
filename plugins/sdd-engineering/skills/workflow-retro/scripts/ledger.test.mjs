@@ -67,6 +67,19 @@ test('cost takes the larger lower bound and marks unpriced models', () => {
   assert.equal(cells(row(root, ['hk'])).cost, `≥ $${EACH.toFixed(2)}`);
 });
 
+test('an unpriced main thread keeps the priced part, and nothing priced is n/a', () => {
+  const root = tmp();
+  const haiku = 'claude-haiku-5-5';
+  write(path.join(root, 'mixed.jsonl'), [msg('a', 0), msg('b', 1, haiku)]);
+  write(path.join(root, 'mixed/subagents/agent-1.jsonl'), [msg('c', 2)]);
+  assert.equal(cells(row(root, ['mixed'])).cost, `≥ $${(2 * EACH).toFixed(2)}`);
+  write(path.join(root, 'none.jsonl'), [msg('d', 0, haiku)]);
+  write(path.join(root, 'none/subagents/agent-2.jsonl'), [msg('e', 1, haiku)]);
+  assert.equal(cells(row(root, ['none'])).cost, 'n/a');
+  // One priced session and one unpriced: the sum is a lower bound.
+  assert.equal(cells(row(root, ['mixed', 'none'])).cost, `≥ $${(2 * EACH).toFixed(2)}`);
+});
+
 test('refuses forks, agentless sessions and values that are not facts', () => {
   const { a } = fixture();
   write(path.join(a, 'fork.jsonl'), [msg('m1', 0), msg('m9', 20)]);

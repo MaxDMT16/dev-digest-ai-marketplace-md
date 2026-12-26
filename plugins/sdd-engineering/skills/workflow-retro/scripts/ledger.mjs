@@ -18,7 +18,7 @@ One row per \`/sdd-engineering:workflow-retro\` run, so multi-agent runs can be 
 - **date**: the day the run ended. All times are UTC. **label**: run name and the ids of its sessions.
 - **wall**: first event to the merge, or to the last event if no merge time was given. Includes idle time.
 - **overlap**: time when two or more units were active, with its first and last moment. **parallelism**: summed active time ÷ time when at least one was active. Units are the subagents of a single session, or whole sessions when the row covers several, whether they ran in parallel or one after another.
-- **cost**: main thread plus subagents; per session the larger of \`cost-state\` and the total computed from transcripts, as both can miss calls. \`≥\` means a model without a verified price is left out.
+- **cost**: main thread plus subagents; per session the larger of \`cost-state\` and the total computed from transcripts, as both can miss calls. \`≥\` means a model without a verified price is left out; \`n/a\` means nothing could be priced.
 - **conflicts** (merge), **human review**, **reruns**: stated by a person. \`n/a\` means not known, never zero.
 
 ${line(COLUMNS)}
@@ -59,10 +59,15 @@ function load(arg, projectDir) {
   const main = scanFile(sess.file);
   const subs = agents.map((a) => scanFile(path.join(sess.dir, 'subagents', `agent-${a.id}.jsonl`)));
   // Both figures are lower bounds: transcripts miss side queries, cost-state restarts when a session is resumed.
-  const computed = totals.mainCostUSD + totals.subagentsCostUSD;
-  const useState = (totals.costStateUSD ?? 0) >= computed && totals.costStateUSD !== null;
-  const unpriced = Object.values(byModel).some((m) => m.tokens > 0 && m.computedUSD === null);
-  return { id: sess.id, main, subs, scans: [main, ...subs], agents, cost: useState ? totals.costStateUSD : computed, partial: unpriced && !useState };
+  // Summed per model, so a thread or agent that also used an unpriced model keeps its priced part.
+  const used = Object.values(byModel).filter((m) => m.tokens > 0);
+  const priced = used.filter((m) => m.computedUSD !== null);
+  const computed = priced.reduce((s, m) => s + m.computedUSD, 0);
+  const unpriced = priced.length < used.length;
+  const useState = totals.costStateUSD !== null && totals.costStateUSD >= computed;
+  const nothingPriced = unpriced && !priced.length;
+  const cost = useState ? totals.costStateUSD : nothingPriced ? null : computed;
+  return { id: sess.id, main, subs, scans: [main, ...subs], agents, cost, partial: unpriced && !useState };
 }
 
 export function buildRow({ projectDir, sessions, label, recommendation, conflicts, review, reruns, end }) {
@@ -89,6 +94,7 @@ export function buildRow({ projectDir, sessions, label, recommendation, conflict
   const sum = (key) => usages.reduce((s, u) => s + u[key], 0);
   const input = sum('input'), read = sum('cacheRead'), write = sum('cacheWrite5m') + sum('cacheWrite1h');
   const nested = agents.filter((a) => a.depth > 1).length;
+  const costs = runs.map((r) => r.cost).filter((c) => c !== null);
   return line([
     new Date(last).toISOString().slice(0, 10),
     `${cell(label)} [${runs.map((r) => r.id.slice(0, 8)).sort().join(', ')}]`,
@@ -98,7 +104,7 @@ export function buildRow({ projectDir, sessions, label, recommendation, conflict
     fmtMin(last - first),
     p.busyMs ? `${(p.sumMs / p.busyMs).toFixed(2)}×` : 'n/a',
     p.overlapMs ? `${fmtMin(p.overlapMs)} (${fmtAt(p.from)} – ${fmtAt(p.to)})` : '0m',
-    `${runs.some((r) => r.partial) ? '≥ ' : ''}$${runs.reduce((s, r) => s + r.cost, 0).toFixed(2)}`,
+    costs.length ? `${runs.some((r) => r.partial) ? '≥ ' : ''}$${costs.reduce((s, c) => s + c, 0).toFixed(2)}` : 'n/a',
     conflicts ?? 'n/a', review ?? 'n/a', reruns ?? 'n/a',
     cell(recommendation),
   ]);
