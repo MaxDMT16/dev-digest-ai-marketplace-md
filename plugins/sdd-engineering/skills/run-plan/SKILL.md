@@ -8,7 +8,7 @@ disable-model-invocation: true
 You are the **orchestrator**. The spec (what) and the plan (how) are already approved. Execute the plan in the order below. Only you, the main session, may write to git, and only after the user agrees.
 
 Arguments: `$ARGUMENTS`
-- `<spec-path>`: the approved spec.
+- `<spec-path>`: the spec, `approved` or already `implemented` (Step 0).
 - `<plan-path>`: the approved plan with an Execution manifest.
 - `--ui <image> ...`: screenshots of the expected UI, until the next `--flag`.
 
@@ -17,7 +17,7 @@ Keep a todo list with one item per step.
 ## Step 0: Preflight (stop and tell the user on any failure)
 
 1. Both files exist. Read them completely. Read every screenshot yourself and describe its layout and states in text for the UI briefs, because subagents may not see images.
-2. The spec's `Status` is `approved` (a spec amended back to `draft` must be approved again first). The plan's `Status` is `approved`, and it has an execution mode and an Execution manifest.
+2. The spec's `Status` is `approved`, or it is `implemented` and the user confirms that this plan is further work on the unchanged spec (ask; without that confirmation, stop). `draft` and `superseded` stop the run (a spec amended back to `draft` must be approved again first). The plan's `Status` is `approved`, and it has an execution mode and an Execution manifest.
 3. The current branch is not the default branch, and `git status --porcelain` is empty. Otherwise ask the user.
 4. Read the root `AGENTS.md` or `CLAUDE.md` and the ones of the parts the plan touches. Note the project's check commands. If you cannot find them there, look in the build manifests and CI files (for example `package.json`, `Makefile`, `pyproject.toml`, `go.mod`, `Cargo.toml`). Write down the check list: for types, linter and tests (each test level), the command, or `not available`. `not available` means the project does not have that check at all: tell the user now, add no tooling for it unless the plan says so, and go on. A check that exists but cannot run, or has no documented command, is a skipped check, not `not available`. If you are unsure whether a check exists, tell the user.
 5. Remember the start commit: `git rev-parse HEAD`.
@@ -60,7 +60,7 @@ Run the checks the project has for everything you touched: types, linter, tests.
 
 ## Step 5: Finish
 
-1. Set `Status` to `implemented` in the spec, in its Index line if there is one, and in the plan only when no requirement is `NOT MET` or `PARTIAL` and the final checks pass (`not available` does not count against this), or the user explicitly accepts the gaps. Otherwise show the gaps and ask; without that acceptance, leave `Status` as `approved` and say so in the report.
+1. Set `Status` to `implemented` in the spec, in its Index line if there is one, and in the plan only when no requirement is `NOT MET` or `PARTIAL` and the final checks pass (`not available` does not count against this), or the user explicitly accepts the gaps. A spec that was already `implemented` at Step 0 keeps that status, so only the plan changes. Otherwise show the gaps and ask; without that acceptance, change no `Status`: the plan stays `approved`, and the spec and its Index line stay as they were at Step 0 (`approved`, or `implemented`; never set it back). Say so in the report, and for an `implemented` spec name the requirements it does not meet.
 2. Show the user the changed files and a proposed commit message in the project's style, and ask whether to commit. Commit only after a yes, staging files by explicit path. If you cannot ask, leave the changes uncommitted and say so.
 3. Do not push and do not open a pull request. Tell the user that is the next step.
 
