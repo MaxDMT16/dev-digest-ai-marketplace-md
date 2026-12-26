@@ -13,6 +13,8 @@
 `drizzle-orm-patterns` was changed: the `allowed-tools` line is removed. `fastify-best-practices` comes without
 `tile.json` and `typescript-expert` without its script. `onion-architecture`, `frontend-architecture` and
 `unit-testing` were rewritten to be independent of DevDigest.
+`react-testing-library` was split to keep `SKILL.md` short: the setup steps and the test file templates moved,
+with their text unchanged, to `setup.md` and `test-templates.md` next to it.
 
 `next-best-practices` is an unmodified copy. Its source repository has no licence file, and the skill has been
 retired there. The marketplace owner decided to include it. **Resolve this before making the marketplace public.**
