@@ -2008,7 +2008,7 @@ Expected: `Fixtures are in /tmp/sdd-trial/fx`. `npm run -s verify` in `a` passes
 #!/usr/bin/env bash
 # run.sh <name> <fixture> <prompt>: works in its own copy of the fixture, result in /tmp/sdd-trial/out/<name>.json
 set -euo pipefail
-T=/tmp/sdd-trial; REPO=$(git rev-parse --show-toplevel)
+T=/tmp/sdd-trial; REPO=${REPO:?}
 mkdir -p "$T/out" "$T/work"; cp -R "$T/fx/$2" "$T/work/$1"; cd "$T/work/$1"
 claude -p --setting-sources project --plugin-dir "$REPO/plugins" --permission-mode bypassPermissions \
   --output-format json "$3" < /dev/null > "$T/out/$1.json" 2> "$T/out/$1.err"
@@ -2020,6 +2020,7 @@ jq -r .result "$T/out/$1.json" > "$T/out/$1.md"
 - [ ] **Step 3: Start the read-only scenarios at the same time**, as one background command:
 
 ```bash
+export REPO=$(git rev-parse --show-toplevel)
 cd /tmp/sdd-trial && chmod +x run.sh
 AGENT='Use the Agent tool once (run_in_background false) with the subagent_type and prompt below. Return its report verbatim and do nothing else.'
 DIFF='Review this change. Get nothing from git; the diff is here:'
@@ -2048,6 +2049,7 @@ wait; head -60 out/{research-a,research-b,arch-bad,arch-good,arch-cycle,verify}.
 - [ ] **Step 4: Start the writing scenarios at the same time**, in the background. `hook` proves both sides of the write scope.
 
 ```bash
+export REPO=$(git rev-parse --show-toplevel)
 cd /tmp/sdd-trial
 AGENT='Use the Agent tool (run_in_background false) with the subagent_type and prompt below. Return its report verbatim and do nothing else.'
 INTERVIEW='## Interview result

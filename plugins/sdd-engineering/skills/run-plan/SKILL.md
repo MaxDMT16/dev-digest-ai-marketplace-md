@@ -60,7 +60,7 @@ Run the checks the project has for everything you touched: types, linter, tests.
 
 ## Step 5: Finish
 
-1. Set `Status` to `implemented` in the spec, in its Index line if there is one, and in the plan only when no requirement is `NOT MET` or `PARTIAL` and the final checks pass (`not available` does not count against this), or the user explicitly accepts the gaps. A spec that was already `implemented` at Step 0 keeps that status, so only the plan changes. Otherwise show the gaps and ask; without that acceptance, change no `Status`: the plan stays `approved`, and the spec and its Index line stay as they were at Step 0 (`approved`, or `implemented`; never set it back). Say so in the report, and for an `implemented` spec name the requirements it does not meet.
+1. Set `Status` to `implemented` in the spec, in its Index line if there is one, and in the plan only when no requirement is `NOT MET` or `PARTIAL` and the final checks pass (`not available` does not count against this), or the user explicitly accepts the gaps. If that condition is not met, show the gaps and ask; without that acceptance, change no `Status`: the plan stays `approved`, and the spec and its Index line stay as they were at Step 0 (`approved`, or `implemented`; never set it back). Say so in the report, and for an `implemented` spec name the requirements it does not meet. A spec that was already `implemented` at Step 0 keeps that status in every case.
 2. Show the user the changed files and a proposed commit message in the project's style, and ask whether to commit. Commit only after a yes, staging files by explicit path. If you cannot ask, leave the changes uncommitted and say so.
 3. Do not push and do not open a pull request. Tell the user that is the next step.
 

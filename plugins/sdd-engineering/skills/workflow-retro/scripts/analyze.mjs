@@ -235,9 +235,9 @@ export function analyze({ projectDir, sessionArg, agentsDir = path.join(process.
   const mainCostUSD = mainCost.unknown.length ? null : mainCost.cost;
   const priced = agents.filter((a) => a.costKnown);
   const subCostKnown = priced.reduce((s, a) => s + a.costUSD, 0);
-  // No agent priced means unknown, not free; some priced means the sum is a lower bound.
-  const subagentsCostUSD = agents.length && !priced.length ? null : subCostKnown;
-  if (priced.length && priced.length < agents.length) flags.push(`subagent cost is a lower bound: ${agents.length - priced.length} of ${agents.length} agents have no verified price`);
+  // With an unpriced agent the sum is a lower bound, and a lower bound of 0 means unknown, not free.
+  const subagentsCostUSD = subCostKnown === 0 && priced.length < agents.length ? null : subCostKnown;
+  if (subagentsCostUSD !== null && priced.length < agents.length) flags.push(`subagent cost is a lower bound: ${agents.length - priced.length} of ${agents.length} agents have no verified price`);
   const computed = subCostKnown + mainCost.cost;
   const allKnown = agents.every((a) => a.costKnown) && mainCost.unknown.length === 0;
   const reported = main.costState?.totalCostUSD ?? null;

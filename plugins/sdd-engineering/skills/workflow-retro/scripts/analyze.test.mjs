@@ -95,12 +95,12 @@ test('the tier is chosen per request, not on the summed usage', () => {
 });
 
 test('subagent cost is n/a when no subagent can be priced, a flagged lower bound when only some can', () => {
-  const make = (models) => {
+  const make = (models, tokens = []) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'workflow-retro-'));
     const sub = path.join(root, 's', 'subagents');
     fs.mkdirSync(sub, { recursive: true });
     write(path.join(root, 's.jsonl'), [asst('m', 'claude-sonnet-5-5', usage(10, 10))]);
-    models.forEach((model, i) => write(path.join(sub, `agent-${i}.jsonl`), [asst(`a${i}`, model, usage(10, 10))]));
+    models.forEach((model, i) => write(path.join(sub, `agent-${i}.jsonl`), [asst(`a${i}`, model, usage(tokens[i] ?? 10, tokens[i] ?? 10))]));
     return analyze({ projectDir: root, sessionArg: 's' });
   };
   const lowerBound = (r) => r.flags.filter((f) => f.startsWith('subagent cost is a lower bound'));
@@ -114,6 +114,12 @@ test('subagent cost is n/a when no subagent can be priced, a flagged lower bound
   assert.deepEqual(lowerBound(some), ['subagent cost is a lower bound: 1 of 2 agents have no verified price']);
 
   assert.equal(make([]).totals.subagentsCostUSD, 0);
+
+  // the only priced agent used no tokens: "at least $0.00" says nothing, so n/a
+  const empty = make(['claude-unpriced-1', '<synthetic>'], [10, 0]);
+  assert.equal(empty.totals.subagentsCostUSD, null);
+  assert.deepEqual(lowerBound(empty), []);
+  assert.equal(make(['<synthetic>'], [0]).totals.subagentsCostUSD, 0);
 });
 
 test('builds the tree with depth and parents, dedupes usage by message.id', () => {
