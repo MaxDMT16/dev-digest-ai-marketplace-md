@@ -1,1 +1,41 @@
 # sdd-engineering
+
+Spec Driven Development: agree on *what* to build, then on *how*, and let agents do the work in parallel and check
+it against the spec.
+
+| Step | You run | Result |
+| :- | :- | :- |
+| 1 | `/sdd-engineering:sdd-spec <request>` | Claude interviews you; a spec in `docs/specs/` for your approval |
+| 2 | `/sdd-engineering:sdd-plan <spec>` | A few questions; a plan in `docs/plans/` for your approval |
+| 3 | `/sdd-engineering:run-plan <spec> <plan>` | Code and tests, verified against the spec and reviewed for architecture |
+| 4 | `/sdd-engineering:workflow-retro` | What the agents did, what it cost, one row in `docs/retros/ledger.md` |
+
+`run-plan` commits only if you agree. It never pushes or opens a pull request.
+
+## What it needs from your project
+
+Nothing is required. The agents work better if the project has:
+
+- `AGENTS.md` or `CLAUDE.md` with the layout, the check commands and your rule for when a spec is needed;
+- `docs/architecture.md` with your architecture rules. Code is written and reviewed against it.
+
+The plugin fits TypeScript web projects best, because its skills cover that stack. In other stacks the agents follow
+the plan and your project's rules.
+
+## Agents
+
+- `spec-creator` and `implementation-planner` write the spec and the plan.
+- `implementer-backend` and `implementer-frontend` implement one task each.
+- `plan-verifier` compares the result with the spec.
+- From other plugins, installed automatically: `research-tools:researcher` and
+  `architecture-review:architecture-reviewer`.
+
+## Hook and scripts
+
+- **Hook on Write and Edit:** `scripts/allow-paths.mjs` lets the planner write only `docs/plans/*.md`. It ignores all
+  other edits. Needs Node.js 22 or newer.
+- **`workflow-retro` scripts** read the transcripts of Claude Code sessions on your machine, only ids, numbers and
+  names, never messages. They write only to the ledger. If you name a merged pull request, Claude asks GitHub for its
+  merge time with `gh`.
+
+Prices in `workflow-retro` cover a few models. For others the cost is shown as `n/a`.
