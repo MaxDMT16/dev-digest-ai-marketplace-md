@@ -1,11 +1,11 @@
 ---
 name: unit-testing
-description: "Rules for writing plain unit tests (`*.test.ts`) with Vitest. Use when writing or reviewing a unit test: fixed clock, cleanup after each test, mocking only I/O boundaries, model calls through a fake provider, no snapshots of dynamic output, an expected-behaviour comment before every assertion. Not for integration tests with a real database, React component tests or browser flows."
+description: "Rules for writing plain TypeScript unit tests (examples use Vitest). Use when writing or reviewing a unit test: fixed clock, cleanup after each test, mocking only I/O boundaries, faking external services such as a language model, no snapshots of dynamic output, an expected-behaviour comment before every assertion. Not for integration tests with a real database, React component tests or browser flows."
 ---
 
-# Unit testing (`*.test.ts`)
+# Unit testing (TypeScript)
 
-Applies to plain, hermetic unit tests. Integration, component and browser tests have their own rules. If the project names tests differently or uses another runner, keep its convention and apply the same principles.
+Applies to plain, hermetic unit tests. Integration, component and browser tests are out of scope here. Examples use Vitest and `*.test.ts`; if the project names tests differently or uses another runner, keep its convention and apply the same principles. Project rules (`AGENTS.md`, `CLAUDE.md`) override this skill.
 
 **Most-missed rule (section 6): the line directly above every `expect(...)` is a `//` comment.** Not a blank line, not setup code, not a comment two lines up. Write the comment and the `expect` together, as one unit, every time.
 
@@ -70,13 +70,13 @@ afterEach(() => {
 
 ## 3. Mock only I/O boundaries
 
-Replace only what leaves the process: network, language models, version control, filesystem, database, clock, randomness. Never mock the unit under test, its own helpers, or sibling modules of the same layer: run the real code.
+Replace only what leaves the process: network, external services (for example a language model), subprocesses, filesystem, database, clock, randomness. Never mock the unit under test, its own helpers, or sibling modules of the same layer: run the real code.
 
-Prefer the fakes the project already has over ad-hoc `vi.mock` of internals. Look for them in test helpers and next to the adapters.
+Prefer the fakes the project already has over ad-hoc `vi.mock` of internals. Look for them in the test helpers.
 
-## 4. Language models through a fake provider
+## 4. Fake a model call at the narrowest seam
 
-Never call a real model in a unit test. Use the project's fake provider. If there is none, write one small fake that implements the provider interface, returns scripted replies and records requests. Do not cast a partial object to the provider type.
+If the code calls a model, never call a real one in a unit test: fake it at the narrowest seam the project has. Use the project's fake if it has one. Otherwise write one small fake for that seam that returns scripted replies and records requests. Do not cast a partial object to the seam's type. For example, with a provider interface:
 
 ```ts
 class FakeProvider implements TextProvider {
@@ -178,13 +178,13 @@ expect(items).toHaveLength(1);
 expect(items[0].name).toBe('first');
 ```
 
-Self-check before you hand the file over: search the file for `expect(`. For every hit, look at the single line above it. If it does not start with `//`, add the comment. Do this for every test, including short ones and ones inside loops or `it.each`.
+Self-check before you hand the file over: for every `expect` you added or changed, look at the single line above it. If it does not start with `//`, add the comment. Do this for every such `expect`, including ones in short tests and ones inside loops or `it.each`. Leave tests the task does not touch as they are.
 
 ## Checklist before finishing
 
 - Clock frozen; no real `Date.now()` / timers.
 - `afterEach` restores timers, mocks, env, globals and deletes temp files/dirs (`mkdtempSync` in `beforeEach`, `rmSync` in `afterEach`).
 - Only I/O boundaries are replaced; the unit under test is real.
-- Model calls go through a fake provider.
+- No real model is called; model calls, if any, go through a fake.
 - No snapshots of dynamic output.
-- Every `expect` has its own expected-behaviour comment on the line directly above it (no blank line between), also inside a run of consecutive `expect`s. I searched the file for `expect(` and checked each one.
+- Every `expect` you added or changed has its own expected-behaviour comment on the line directly above it (no blank line between), also inside a run of consecutive `expect`s. I checked each one.

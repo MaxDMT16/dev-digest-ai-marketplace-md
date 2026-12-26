@@ -174,7 +174,7 @@ https://vercel.com/blog/common-mistakes-with-the-next-js-app-router-and-how-to-f
 **S24 — AI agents guide, "AGENTS.md outperforms skills", vercel-labs/next-skills** · Vercel · official doc + blog (2026-01) + repo · ✅ · skill design
 https://nextjs.org/docs/app/guides/ai-agents · https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals · https://github.com/vercel-labs/next-skills
 - No official architecture skill exists; `next-best-practices` was retired — Next 16.2+ ships docs in `node_modules/next/dist/docs/`.
-- In Vercel's evals agents skipped skills in 56% of runs; a docs index in AGENTS.md scored best. → Keep this skill short and opinionated, tune its description, and point to bundled docs for API detail.
+- In Vercel's evals agents skipped skills in 56% of runs; a docs index in AGENTS.md scored best.
 
 ### Structure methodologies
 
@@ -357,7 +357,7 @@ https://testing-library.com/docs/guiding-principles/ · https://kentcdodds.com/b
 | Topic | Positions | Skill's stance |
 |-------|-----------|----------------|
 | Barrel / `index.ts` files | For: Comeau [S32], FSD public API [S28]. Against: Bulletproof [S25], TkDodo [S50], Hagemeister [S51]. Optional: Wieruch [S30] | No `export *` barrels for folders or features. A thin `index.ts` that re-exports **one** component from its folder is allowed. |
-| FSD vs Bulletproof | FSD: 6 layers, purpose-named segments, bans `components/`/`hooks/` [S27]. Bulletproof: flat `features/` with type-named subfolders [S25]. Both: one-way deps, no sibling-feature imports | Default to Bulletproof-style `features/` (simpler); FSD is a valid alternative for large apps. Keep the one-way dependency rule either way. |
+| FSD vs Bulletproof | FSD: 6 layers, purpose-named segments, bans `components/`/`hooks/` [S27]. Bulletproof: flat `features/` with type-named subfolders [S25]. Both: one-way deps, no sibling-feature imports | For a project with no layout yet, default to Bulletproof-style `features/` (simpler); FSD is a valid alternative for large apps. Keep the one-way dependency rule either way. |
 | `utils/` folders | Kept: Comeau [S32], Bulletproof [S25]. Pushed back: Dodds [S33], FSD [S27], Kettmann [S43] | Shared `utils/`/`lib/` only for single-purpose, domain-free modules. Domain helpers live with their feature. |
 | Container / presentational | Outdated: Abramov [S35], patterns.dev [S37], FSD. Revived as view + hook + domain: Qiu [S42] | Use hooks, not container components. Keep the view thin by moving logic into hooks and domain functions. |
 | Layering depth | Services, use cases, DI: Qiu [S42], Kettmann [S43], clean architecture [S34]. Let React Query replace boilerplate: Kondov [S41], TkDodo [S45] | Start with view + hook + domain + API layer. Add use-case or service layers only when real logic exists. |

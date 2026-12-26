@@ -89,12 +89,18 @@ useEffect(() => { if (shops) setSelected(shops[0]); }, [shops]);
 
 ✅
 ```tsx
+// the data hook, with the API layer
+function useSelectedShop(selectedId: string | null) {
+  return useQuery({
+    queryKey: ['shops'],
+    queryFn: api.getShops,
+    select: (shops) => shops.find((s) => s.id === selectedId) ?? shops[0], // derived, never stored
+  });
+}
+
+// the component
 const [selectedId, setSelectedId] = useState<string | null>(null); // store the ID
-const { data: selected } = useQuery({
-  queryKey: ['shops'],
-  queryFn: api.getShops,
-  select: (shops) => shops.find((s) => s.id === selectedId) ?? shops[0], // derived, never stored
-});
+const { data: selected } = useSelectedShop(selectedId);
 ```
 A context may also expose `activeShop` derived from the query on each render. Only the ID lives in state.
 
@@ -111,7 +117,7 @@ src/lib/format-price.ts                    # one topic: price display (the singl
 src/lib/order-status.ts                    # countByStatus: domain, shared by 2 routes
 app/.../OrderHistoryDrawer/helpers.ts      # helpers used only by OrderHistoryDrawer
 ```
-A new shared formatter for another topic (durations) gets its own file, e.g. `src/lib/format-duration.ts`. It doesn't go into `format-price.ts`.
+A new shared formatter for another topic (durations) gets its own file, e.g. `src/lib/format-duration.ts`. For example, it does not go into a price formatter.
 
 ## 4. Constants at the wrong level
 
@@ -127,7 +133,7 @@ const MAX_VISIBLE_ORDERS = 50;
 ```ts
 const STATUS_ORDER: OrderStatus[] = ['NEW', 'PAID', 'SHIPPED'];
 ```
-✅ Target: promote it to a domain module once several routes need it, and import it from there:
+✅ Promote it to a domain module once several routes need it, and import it from there:
 ```ts
 // src/lib/order-status.ts
 export const STATUS_ORDER = ['NEW', 'PAID', 'SHIPPED'] as const satisfies readonly OrderStatus[];

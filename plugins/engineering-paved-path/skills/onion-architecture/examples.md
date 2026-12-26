@@ -116,7 +116,6 @@ export default async function ordersRoutes(appBase: FastifyInstance) {
 ```
 - Secret-backed ports are async and may throw `ConfigError`: inject `payments: () => c.payments()`, `exchangeRates: (currency) => c.exchangeRates(currency)`, not the resolved client.
 - A repository shared across modules comes from its `Container` getter in the wiring block (`c.customerRepo`), never from `import { CustomerRepository } from '../customers/repository.js'` inside another module.
-- `Pick<Container, 'mail' | 'jobs'>` is only a migration step when you are already reworking an **existing** service's constructor. New services take the explicit deps object above.
 
 ### 2b. Adding a method to a service that already takes `Container`
 
@@ -211,7 +210,7 @@ app.post(
   { schema: { params: IdParams, body: RefundRequest.default({}) }, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
   async (req) => {
     const { customerId } = await getContext(app.container, req);
-    return service.refund(customerId, req.params.id, req.body, req.log); // service sees only its Logger type
+    return service.refund(customerId, req.params.id, req.body, req.log); // no request or reply object enters the service
   },
 );
 ```
@@ -244,9 +243,9 @@ Three outward edges in one file: the container, a concrete adapter folder, the D
 // application: the use case
 import { parsePriceList } from '../../price-list.js';
 export async function loadPriceList(
-  deps: { gateway: PaymentGateway; orderLines: OrderLinesStore },
+  deps: { priceLists: PriceListSource; orderLines: OrderLinesStore },
   order: OrderRef,                   // domain type: { id, total }
-  customer: CustomerRef,             // from ports.ts
+  customer: CustomerRef,
 ): Promise<PriceList> { /* … */ }
 ```
 
@@ -370,6 +369,8 @@ const service = new OrderService({
   mail: new FakeMailSender(),
 });
 await service.add('c1', 1250);
+
+// Adding an order enqueues exactly one job.
 expect(enqueued).toHaveLength(1);
 ```
 Test the repository against a real database, and the route through the in-process server.

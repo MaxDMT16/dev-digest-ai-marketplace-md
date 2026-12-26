@@ -5,13 +5,13 @@ description: Use when adding or changing backend code in a layered TypeScript se
 
 # Onion Architecture
 
-Dependency-direction rules for a backend. `[S#]` = source in [README.md](README.md); ❌ → ✅ pairs are in [examples.md](examples.md). This skill only decides *where* a line goes and *what it may import*. For library APIs use `engineering-paved-path:fastify-best-practices`, `engineering-paved-path:drizzle-orm-patterns`, `engineering-paved-path:zod` and `engineering-paved-path:typescript-expert`.
+Dependency-direction rules for a backend. `[S#]` = source in [README.md](README.md); ❌ → ✅ pairs are in [examples.md](examples.md). This skill only decides *where* a line goes and *what it may import*. If the project uses Fastify, Drizzle or Zod, their APIs are covered by `engineering-paved-path:fastify-best-practices`, `engineering-paved-path:drizzle-orm-patterns` and `engineering-paved-path:zod`; TypeScript by `engineering-paved-path:typescript-expert`.
 
 ## Precedence: read first
 
 1. **Project rules win.** `docs/architecture.md`, `AGENTS.md` and `CLAUDE.md` override this skill. If they describe another architecture, follow them and stop using this skill.
 2. **Then the local convention** for names and file split. File names below, such as `routes.ts`, are examples. Map the rings to the names the project uses, and do not rename files to fit this skill.
-3. **Then the rules below.** Where existing code breaks a rule, the lines you add follow the rule, not the neighbours.
+3. **Then the rules below.** Dependency and security rules beat neighbouring code: where existing code breaks one, the lines you add still follow it. Names, file split and style follow the neighbouring code; say so when that differs from this skill.
 4. **Change only what the task needs.** Do not refactor other modules.
 
 ## The Dependency Rule
@@ -49,10 +49,10 @@ Small kernel files that import nothing, such as error classes or retry helpers, 
 ## Practices
 
 **Presentation** [S15][S16][S17]
-- A handler gets the context, calls one service method and returns. No business branching and no queries.
-- Validate through the route schema, not with a manual `parse` in the handler.
+- A handler reads the request input and the caller's identity, calls one service method and returns. No business branching and no queries.
+- Validate with the framework's schema or validation middleware. If it has none, parse once at the top of the handler.
 - Request and reply objects never enter a service; pass plain values.
-- Failures are thrown as application errors and mapped in one error handler. Status codes stay in the route.
+- Services report failures as application errors. The presentation layer turns them into responses, using the framework's mechanism.
 
 **Repositories** [S9][S14][S20]
 - Queries live only in repositories. Row types stay inside; public methods take and return domain types. The mapper lives in the repository [S4].
@@ -72,7 +72,7 @@ Small kernel files that import nothing, such as error classes or retry helpers, 
 **External services** [S7][S12]
 - A new capability is a port method in domain terms, an implementation in the adapter, and a fake for tests.
 - Retries, timeouts and mapping of SDK types and errors live in the adapter. Tokens never leave it.
-- Read secrets through the project's configuration or secrets port, never from `process.env` in a module.
+- Read secrets through the project's configuration or secrets port; if there is none, read the environment in the composition root and pass values in. Never read `process.env` in a module.
 
 **Tests by ring.** Domain: plain unit tests without mocks. Application: the service with fakes of its ports and in-memory stores, no casts. Infrastructure and routes: integration tests against the real database or an in-process server.
 
@@ -88,7 +88,7 @@ Small kernel files that import nothing, such as error classes or retry helpers, 
 | Call to an external service | port, adapter and fake |
 | Something other modules need | public interface of the module |
 | Job handler | registered in the wiring block; its body calls a service |
-| Environment variable | the project's configuration schema |
+| Environment variable | the project's configuration schema; if there is none, the composition root |
 
 ## Red flags: stop
 
@@ -107,12 +107,12 @@ Small kernel files that import nothing, such as error classes or retry helpers, 
 
 Items 1–5 are **High** (Dependency Rule broken), 6–9 are **Medium**. Report each as `file:line — ring A → ring B — fix (examples.md §N)`.
 
-1. ORM, schema or row types outside infrastructure?
-2. An SDK, `process.env` or a token outside adapters and configuration?
+1. ORM, schema, row types or a transaction object outside infrastructure?
+2. An SDK, `process.env` or a token outside adapters, configuration and the composition root?
 3. A service takes the container or creates its own repository or adapter? Name it: **service locator**.
 4. Repository or port signatures leak row or SDK types?
 5. The domain gains I/O; an adapter imports a module; a module imports another module's internals?
-6. Route thin, with validation in its schema?
+6. Route thin, with input validated once at the edge?
 7. Service wired from outside, tests use fakes without casts?
-8. Multi-statement writes atomic in one repository method, transaction kept out of the service?
+8. Multi-statement writes atomic?
 9. New external capability has a port, an adapter with timeout and retry, and a fake?

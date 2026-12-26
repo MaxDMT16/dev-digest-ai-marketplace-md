@@ -14,28 +14,37 @@ it against the spec.
 
 ## What it needs from your project
 
-Nothing is required. The agents work better if the project has:
+Required:
+
+- git, with at least one commit: `run-plan` compares the work with it;
+- Node.js 22 or newer: the hook and the `workflow-retro` scripts run with it.
+
+The agents work better if the project has:
 
 - `AGENTS.md` or `CLAUDE.md` with the layout, the check commands and your rule for when a spec is needed;
-- `docs/architecture.md` with your architecture rules. Code is written and reviewed against it.
+- `docs/architecture.md` with your architecture rules. Code is written and reviewed against it; without it, against
+  the rules in `AGENTS.md` or `CLAUDE.md`.
 
-The plugin fits TypeScript web projects best, because its skills cover that stack. In other stacks the agents follow
-the plan and your project's rules.
+A project without tests, a linter or a type check can use the flow: the missing kind of check is reported as
+`not available`, and no tooling is added unless the plan says so.
+
+The plugin fits TypeScript web projects best, because the `engineering-paved-path` skills cover that stack. In other
+stacks the agents follow the plan and your project's rules.
 
 ## Agents
 
 - `spec-creator` and `implementation-planner` write the spec and the plan.
 - `implementer-backend` and `implementer-frontend` implement one task each.
 - `plan-verifier` compares the result with the spec.
-- From other plugins, installed automatically: `research-tools:researcher` and
-  `architecture-review:architecture-reviewer`.
+- From other plugins, installed automatically: `research-tools:researcher`,
+  `architecture-review:architecture-reviewer` and the skills of `engineering-paved-path`.
 
 ## Hook and scripts
 
 - **Hook on Write and Edit:** `scripts/allow-paths.mjs` lets the planner write only `docs/plans/*.md`. It ignores all
   other edits. Needs Node.js 22 or newer.
 - **`workflow-retro` scripts** read the transcripts of Claude Code sessions on your machine, only ids, numbers and
-  names, never messages. They write only to the ledger. If you name a merged pull request, Claude asks GitHub for its
-  merge time with `gh`.
+  names, never messages. They write only to the ledger. If you name a merged pull or merge request, Claude asks its
+  host for the merge time with the host's command-line tool (for example `gh`), or asks you.
 
 Prices in `workflow-retro` cover a few models. For others the cost is shown as `n/a`.

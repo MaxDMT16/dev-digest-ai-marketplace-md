@@ -16,8 +16,8 @@ export const TEMPLATE = `# Workflow Retro Ledger
 One row per \`/sdd-engineering:workflow-retro\` run, so multi-agent runs can be compared over time. The skill appends rows; do not rewrite old ones.
 
 - **date**: the day the run ended. All times are UTC. **label**: run name and the ids of its sessions.
-- **wall**: first event to the green merge, or to the last event if no merge time was given. Includes idle time.
-- **overlap**: time when two or more units were active, with its first and last moment. **parallelism**: summed active time ÷ time when at least one was active. Units are the subagents of a single session, or whole sessions when the row covers several (one per worktree).
+- **wall**: first event to the merge, or to the last event if no merge time was given. Includes idle time.
+- **overlap**: time when two or more units were active, with its first and last moment. **parallelism**: summed active time ÷ time when at least one was active. Units are the subagents of a single session, or whole sessions when the row covers several, whether they ran in parallel or one after another.
 - **cost**: main thread plus subagents; per session the larger of \`cost-state\` and the total computed from transcripts, as both can miss calls. \`≥\` means a model without a verified price is left out.
 - **conflicts** (merge), **human review**, **reruns**: stated by a person. \`n/a\` means not known, never zero.
 

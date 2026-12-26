@@ -163,3 +163,50 @@ test("keeps a fence nested in a longer fence closed, and still reports a broken 
   agent("````md\n```md\n[x](missing.md)\n```\n````\n\nThen [real](gone.md).");
   failsWith(/broken link: gone\.md/);
 });
+
+for (const word of ["dev_digest", "Dev Digest"]) {
+  test(`rejects another spelling of the source project's name: ${word}`, () => {
+    put("engineering-paved-path/skills/zod/notes.md", `See ${word}.\n`);
+    failsWith(/belongs to the source project/);
+  });
+}
+
+for (const extension of ["cjs", "toml", "html"]) {
+  test(`scans .${extension} files`, () => {
+    put(`engineering-paved-path/skills/zod/file.${extension}`, "DevDigest\n");
+    failsWith(/belongs to the source project/);
+  });
+}
+
+for (const [shape, list] of [
+  ["an unindented block", "skills:\n- zod"],
+  ["a comma list without brackets", "skills: engineering-paved-path:fact-finder, zod"],
+  ["an item with a comment", "skills:\n  - zod # validation"],
+]) {
+  test(`rejects an unprefixed skill in ${shape}`, () => {
+    put("sdd-engineering/agents/plan-writer.md", `---\nname: plan-writer\n${list}\n---\nBody.\n`);
+    failsWith(/"zod" needs a plugin prefix/);
+  });
+}
+
+test("reports an unprefixed hyphenated skill in a block list once", () => {
+  put("sdd-engineering/agents/plan-writer.md", "---\nname: plan-writer\nskills:\n  - fact-finder\n---\nBody.\n");
+  failsWith(/plan-writer\.md:4: "fact-finder" needs a plugin prefix/);
+});
+
+for (const text of ["Call Agent(engineering-paved-path:fact-finder, zod).", '{"subagent_type": "zod"}']) {
+  test(`rejects an unprefixed name: ${text}`, () => {
+    agent(text);
+    failsWith(/"zod" needs a plugin prefix/);
+  });
+}
+
+test("rejects a mistyped plugin prefix", () => {
+  agent("Load `engineering-pavedpath:zod`.");
+  failsWith(/"engineering-pavedpath:zod" names an unknown plugin/);
+});
+
+test("accepts a package specifier that looks like a prefixed name", () => {
+  agent("Import `npm:zod`.");
+  assert.deepEqual(check(root), []);
+});

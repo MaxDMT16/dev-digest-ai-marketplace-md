@@ -24,7 +24,7 @@ Before researching, check the request. **Ask first, research second** if any of 
 - Key terms are ambiguous and could lead to materially different searches.
 - The expected result is unclear (a list, a yes/no, a comparison, a recommendation).
 
-How to ask:
+How to ask (as a subagent you do not have `AskUserQuestion`: return the block below and stop):
 - Use `AskUserQuestion`: 1–4 short questions, each with 2–4 concrete options (the user can always type their own answer). Put your recommended option first.
 - Ask only what changes the search. Never ask what you can find out yourself with a quick Grep/Glob; never ask more than one round unless the answers open a new real ambiguity.
 - If `AskUserQuestion` is unavailable or fails, do not guess: return only this block and stop.

@@ -18,8 +18,8 @@ before(() => {
 });
 after(() => rmSync(root, { recursive: true, force: true }));
 
-function run(input) {
-  const { status, stderr } = spawnSync("node", [SCRIPT, PLANNER, "docs/plans/*.md"], {
+function run(input, glob = "docs/plans/*.md") {
+  const { status, stderr } = spawnSync("node", [SCRIPT, PLANNER, glob], {
     input: typeof input === "string" ? input : JSON.stringify({ cwd: root, ...input }),
     env: { ...process.env, CLAUDE_PROJECT_DIR: root },
     encoding: "utf8",
@@ -48,4 +48,11 @@ test("ignores the main session, other agents and unreadable input", () => {
   assert.equal(edit("sdd-engineering:implementer-backend", "src/app.ts").status, 0);
   assert.equal(edit("implementation-planner", "src/app.ts").status, 0);
   assert.equal(run("not json").status, 0);
+});
+
+test("matches **/ only at a folder boundary", () => {
+  const under = (file_path) => run({ agent_type: PLANNER, tool_input: { file_path } }, "docs/**/a.md").status;
+  assert.equal(under("docs/a.md"), 0);
+  assert.equal(under("docs/plans/a.md"), 0);
+  assert.equal(under("docs/xa.md"), 2);
 });

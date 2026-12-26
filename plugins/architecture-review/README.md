@@ -7,7 +7,7 @@ Ask Claude, for example: "Review the architecture of my changes".
 
 ## Describe your architecture
 
-Create `docs/architecture.md` with short, numbered, checkable rules:
+Create `docs/architecture.md` with short, numbered, checkable rules. For example:
 
     1. Handlers call the store directly. There is no service layer.
     2. The web app never imports from the API. Shared types live in `packages/contracts`.

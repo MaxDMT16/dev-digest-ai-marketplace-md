@@ -19,7 +19,7 @@ Keep a todo list with one item per step.
 1. Both files exist. Read them completely. Read every screenshot yourself and describe its layout and states in text for the UI briefs, because subagents may not see images.
 2. The plan's `Status` is `approved`, and it has an execution mode and an Execution manifest.
 3. The current branch is not the default branch, and `git status --porcelain` is empty. Otherwise ask the user.
-4. Read the root `AGENTS.md` or `CLAUDE.md` and the ones of the parts the plan touches. Note the project's check commands. If you cannot find them there, look in `package.json`, `Makefile`, `pyproject.toml` or CI. If there are none, tell the user now.
+4. Read the root `AGENTS.md` or `CLAUDE.md` and the ones of the parts the plan touches. Note the project's check commands. If you cannot find them there, look in the build manifests and CI files (for example `package.json`, `Makefile`, `pyproject.toml`, `go.mod`, `Cargo.toml`). A kind of check the project does not have (tests, linter, type check) is `not available`: tell the user now, add no tooling for it unless the plan says so, and go on.
 5. Remember the start commit: `git rev-parse HEAD`.
 
 **The diff**, everywhere below, is `git diff <start-commit>` plus `git diff --no-index /dev/null <file>` for each untracked file from `git ls-files --others --exclude-standard`. Nothing is committed before Step 5, so `git diff` alone omits new files. These commands only read; do not stage anything to build it.
@@ -51,12 +51,12 @@ An implementer stops without a task id, goal, owned globs, acceptance checks and
 
 1. Spawn `architecture-review:architecture-reviewer` with the diff and the changed files in the prompt. It returns JSON with `reference`, `note` and `findings`.
 2. `critical` and `high` must be fixed. `medium` and `low` go to the report.
-3. **Fix round, at most 3:** send the findings (file and line, rule, suggested fix) to the matching implementer as a fix brief. Then review only the fix with a new reviewer: give it the current diff of the files the fix touched and the earlier findings, and ask it to confirm the earlier findings are resolved and to look for new ones.
+3. **Fix round, at most 3:** send the findings (file and line, rule, suggested fix) to the matching implementer as a fix brief. Then review only the fix with a new reviewer: give it the current diff of the files the fix touched and the earlier findings, and ask it to look for new ones, to say in `note` which earlier findings are resolved, and to list those still open in `findings`.
 4. If an implementer disagrees with a finding and has evidence, ask the user. If must-fix findings remain after 3 rounds, stop and show them.
 
 ## Step 4: Final checks
 
-Run the project's own checks for everything you touched: types, linter, tests. Run independent checks at the same time. A failure goes back to an implementer as a fix brief and counts as a fix round of Step 3. Never report success with a failing or skipped check.
+Run the checks the project has for everything you touched: types, linter, tests. Run independent checks at the same time. A failure goes back to an implementer as a fix brief and counts as a fix round of Step 3; run the checks again after the fix. Never report success with a failing or skipped check. A kind of check the project does not have is neither: report it as `not available`.
 
 ## Step 5: Finish
 
@@ -66,7 +66,7 @@ Run the project's own checks for everything you touched: types, linter, tests. R
 
 ## Step 6: Report
 
-A short table (step → result), then: rounds used in Steps 2 and 3, the reference the reviewer used, open `medium` and `low` findings, every requirement still `UNVERIFIED` after Step 2, checks that ran, lessons worth adding to the project's docs, and anything skipped. End with: "For the cost and efficiency of this run, use `/sdd-engineering:workflow-retro`."
+A short table (step → result), then: rounds used in Steps 2 and 3, the reference the reviewer used, open `medium` and `low` findings, every requirement still `UNVERIFIED` after Step 2, whether code changed after the last verification, checks that ran or are `not available`, how each AC without a test was verified, lessons worth adding to the project's docs, and anything skipped. End with: "For the cost and efficiency of this run, use `/sdd-engineering:workflow-retro`."
 
 ## Guardrails
 

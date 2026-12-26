@@ -35,7 +35,7 @@ Never create or edit the file. Suggest creating it in `note`.
 
 - `critical`: after the merge, data, security or a public contract breaks because of the violation.
 - `high`: a rule of the reference is clearly broken.
-- `medium`: the rule is followed in letter, but the change makes the next violation likely.
+- `medium`: a rule is broken in spirit rather than plainly, and the change makes the next violation likely.
 - `low`: naming or placement that the reference only recommends.
 
 When unsure between two levels, pick the lower one.

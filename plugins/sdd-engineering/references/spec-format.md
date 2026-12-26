@@ -1,6 +1,6 @@
 # Spec format
 
-The format `sdd-engineering:spec-creator` follows. If the project's `AGENTS.md` or `CLAUDE.md` defines its own spec format or folder, that wins.
+The format `sdd-engineering:spec-creator` follows. If the project's `AGENTS.md` or `CLAUDE.md` defines its own spec format or folder, use that folder and add its sections, but always keep `Spec ID`, `Status` and `AC-n` acceptance criteria: planning, implementation and verification read them.
 
 ## What a spec is
 
@@ -24,7 +24,7 @@ Do not create an index on your own.
 
 - File: `YYYY-MM-DD-<kebab-slug>.md`.
 - `Spec ID: SPEC-NN`: the next free number across all spec folders (grep for `Spec ID: SPEC-`). Numbering starts at `SPEC-01`.
-- `Status:` `draft` → `approved` (the user agreed) → `implemented`, or `superseded` (link the replacement in the new spec's `Supersedes:`).
+- `Status:` `draft` → `approved` (the user agreed) → `implemented`, or `superseded`: add `Superseded by: <link>` under `Status` in the old spec; the new spec names the old one in `Supersedes:`.
 
 ## Changing an approved spec
 
@@ -41,7 +41,7 @@ Small changes to the same behaviour amend the spec in place; a different behavio
 ```md
 # Spec: <feature name>
 Spec ID: SPEC-NN
-Status: draft | approved | implemented
+Status: draft | approved | implemented | superseded
 Supersedes: <link, or "none">
 
 ## Problem and user

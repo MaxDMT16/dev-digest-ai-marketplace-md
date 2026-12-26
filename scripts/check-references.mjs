@@ -6,11 +6,11 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const TEXT = new Set([".md", ".mdc", ".json", ".mjs", ".js", ".ts", ".tsx", ".py", ".sh", ".yaml", ".yml", ".txt"]);
+const TEXT = new Set([".md", ".mdc", ".json", ".mjs", ".js", ".cjs", ".ts", ".tsx", ".py", ".sh", ".yaml", ".yml", ".toml", ".html", ".txt"]);
 
 // Names from the source project. Forbidden in every plugin file.
 const IDENTITY =
-  /dev-?digest|MaxDMT16|reviewer-core|agent-runner|LocalSecrets\w*|LLMProvider|repo-intel|run-executor|format-(?:usage|cost)\b|SeverityBadge|RunCostBadge|PrFindings\w*|vendor\/(?:shared|ui)|pr-self-review|engineering-insights|agents-retro|sdd-implement|implementer-ui|test-writer|security-reviewer|doc-writer|skills-lock|run-retro-session/gi;
+  /dev[-_ ]?digest|MaxDMT16|reviewer-core|agent-runner|LocalSecrets\w*|LLMProvider|repo-intel|run-executor|format-(?:usage|cost)\b|SeverityBadge|RunCostBadge|PrFindings\w*|vendor\/(?:shared|ui)|pr-self-review|engineering-insights|agents-retro|sdd-implement|implementer-ui|test-writer|security-reviewer|doc-writer|skills-lock|run-retro-session/gi;
 // Names where the case is part of the name, so ordinary words such as "insights" or "mockGithub" pass.
 const IDENTITY_CASE = /\bINSIGHTS\b|Mock(?:LLM|Git)\w*/g;
 
@@ -151,24 +151,34 @@ export function check(root) {
         const unprefixed = (m, name) => report(text, m.index, `"${name}" needs a plugin prefix`);
         for (const m of body.matchAll(bare)) unprefixed(m, m[1] ?? m[2] ?? m[3]);
 
-        // Frontmatter lists of skills, as a block or inline.
+        // Frontmatter lists of skills, as a block or on the same line, with or without brackets.
         const frontmatter = text.slice(0, text.match(/^---\n[\s\S]*?\n---/)?.[0].length ?? 0);
         const own = frontmatter.match(/^name:[ \t]*(\S+)/m)?.[1];
         const items = [];
-        for (const m of frontmatter.matchAll(/^skills:[ \t]*\n((?:[ \t]+-[^\n]*(?:\n|$))+)/gm)) {
-          for (const item of m[1].matchAll(/^[ \t]*-[ \t]*["']?([^"'\s]+)["']?[ \t]*$/gm)) items.push([m, item[1]]);
+        for (const m of frontmatter.matchAll(/^skills:[ \t]*\n((?:[ \t]*-[^\n]*(?:\n|$))+)/gm)) {
+          const list = m.index + m[0].indexOf(m[1]);
+          for (const item of m[1].matchAll(/^[ \t]*-[ \t]*["']?([^"'\s]+)["']?[ \t]*(?:#[^\n]*)?$/gm)) {
+            items.push([{ index: list + item.index }, item[1]]);
+          }
         }
-        for (const m of frontmatter.matchAll(/^skills:[ \t]*\[([^\]\n]*)\]/gm)) {
+        for (const m of frontmatter.matchAll(/^skills:[ \t]*\[?([^\]\n#]+)/gm)) {
           for (const item of m[1].split(",")) items.push([m, item.trim().replace(/^["']|["']$/g, "")]);
         }
         for (const [m, name] of items) {
           if (componentSet.has(name)) unprefixed(m, name);
         }
 
-        // Agent(name) and subagent_type: name, quoted or in backticks.
-        for (const m of body.matchAll(new RegExp(`Agent\\(\\s*(${any})\\s*\\)`, "g"))) unprefixed(m, m[1]);
-        for (const m of body.matchAll(new RegExp(`subagent_type:\\s*["'\`]?(${any})["'\`]?(?![\\w:-])`, "g"))) {
+        // Agent(name, ...) and subagent_type: name, quoted or in backticks, also as a JSON key.
+        for (const m of body.matchAll(/Agent\(([^()\n]*)\)/g)) {
+          for (const name of m[1].split(",").map((n) => n.trim())) if (componentSet.has(name)) unprefixed(m, name);
+        }
+        for (const m of body.matchAll(new RegExp(`subagent_type["'\`]?:\\s*["'\`]?(${any})["'\`]?(?![\\w:-])`, "g"))) {
           unprefixed(m, m[1]);
+        }
+
+        // A mistyped plugin name before a component. Plugin names are hyphenated, so `npm:zod` passes.
+        for (const m of body.matchAll(new RegExp(`(?<![\\w-])([a-z0-9]+(?:-[a-z0-9]+)+):(${any})(?![\\w-])`, "g"))) {
+          if (!plugins.has(m[1])) report(body, m.index, `"${m[0]}" names an unknown plugin`);
         }
 
         // Hyphenated names in bold, except the file's own name.

@@ -6,12 +6,12 @@ Input is the `signals`, `agents`, `totals`, `byModel` and `flags` from `analyze.
 
 | `kind` | Good? | Meaning | Typical advice |
 |---|---|---|---|
-| `expensive-model-on-mechanical-role` | no | Explore, `research-tools:researcher`, `architecture-review:architecture-reviewer`, `sdd-engineering:plan-verifier` ran on opus | Pin `model: sonnet` (or haiku) in the agent frontmatter or in the spawn call |
+| `expensive-model-on-mechanical-role` | no | Explore, `research-tools:researcher`, `architecture-review:architecture-reviewer`, `sdd-engineering:plan-verifier` ran on opus. Not a finding: a second verifier on opus, the rerun that `/sdd-engineering:run-plan` does for many UNVERIFIED items. The script matches short names, so judge a project's own agent with the same name by its role | Pin `model: sonnet` (or haiku) in the agent frontmatter or in the spawn call |
 | `model-differs-from-agent-definition` | no | The model in the agent's definition is not the one that ran | Find the override (spawn `model` param, session default) and decide which is right |
 | `model-matches-definition` | yes | Ran on the model its definition asks for | Keep |
 | `low-cache-hit` | no | Cache read under 50% of input on an agent over 50k tokens | Shorten the changing prefix, keep the stable context first, avoid re-sending large files |
 | `high-cache-hit` | yes | Cache read at or above 80% | Keep |
-| `deep-nesting` | no | Agent at depth 2 or more | Ask if the parent could do the work or if the main session should fan out instead; every level adds a full context and a summary hop |
+| `deep-nesting` | no | Agent at depth 2 or more. Not a finding: `research-tools:researcher` started by `sdd-engineering:spec-creator` or `sdd-engineering:implementation-planner`, which is designed delegation | Ask if the parent could do the work or if the main session should fan out instead; every level adds a full context and a summary hop |
 | `heavy-for-little-work` | no | At least 25% of subagent cost with 3 or fewer tool calls | Context too large for the job: narrow the brief, pass file paths instead of text, or do it inline |
 | `duplicate-description` | no | Several agents with the same description | Overlapping work or a retry loop: check if one run could have covered the rest |
 | `parallel-siblings` | yes | Agents of one parent overlapped in time | Keep, this is the cheap way to cut wall time |

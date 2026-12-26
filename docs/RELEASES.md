@@ -13,7 +13,8 @@ Use [SemVer](https://semver.org), `MAJOR.MINOR.PATCH`, in `plugin.json`:
 | MINOR | Something new, existing use still works | A new skill, agent or optional setting |
 | PATCH | A fix with no new features | Clearer instructions, a bug fix, a README change |
 
-Start at `0.1.0`, or at `1.0.0` if other plugins depend on yours with a range such as `^1.0.0`. Before `1.0.0`, bump MINOR for breaking changes. Treat a new hook or a wider permission
+Start at `0.1.0`, or at `1.0.0` if other plugins depend on yours with a range such as `^1.0.0`.
+Before `1.0.0`, bump MINOR for breaking changes. Treat a new hook or a wider permission
 as at least MINOR and mention it in the pull request.
 
 ## Release a plugin
