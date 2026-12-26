@@ -10,11 +10,17 @@ const TEXT = new Set([".md", ".mdc", ".json", ".mjs", ".js", ".ts", ".tsx", ".py
 
 // Names from the source project. Forbidden in every plugin file.
 const IDENTITY =
-  /dev-?digest|MaxDMT16|reviewer-core|agent-runner|Mock(?:LLM|Git)\w*|LocalSecrets\w*|LLMProvider|repo-intel|run-executor|format-(?:usage|cost)\b|SeverityBadge|RunCostBadge|PrFindings\w*|\bINSIGHTS\b|vendor\/(?:shared|ui)|pr-self-review|engineering-insights|agents-retro|sdd-implement|implementer-ui|test-writer|security-reviewer|doc-writer|skills-lock|run-retro-session/gi;
+  /dev-?digest|MaxDMT16|reviewer-core|agent-runner|LocalSecrets\w*|LLMProvider|repo-intel|run-executor|format-(?:usage|cost)\b|SeverityBadge|RunCostBadge|PrFindings\w*|vendor\/(?:shared|ui)|pr-self-review|engineering-insights|agents-retro|sdd-implement|implementer-ui|test-writer|security-reviewer|doc-writer|skills-lock|run-retro-session/gi;
+// Names where the case is part of the name, so ordinary words such as "insights" or "mockGithub" pass.
+const IDENTITY_CASE = /\bINSIGHTS\b|Mock(?:LLM|Git)\w*/g;
 
 // The source project's layout and habits. Forbidden where the text gives instructions about a project.
 const LAYOUT =
   /(?<![\w/.@-])(?:server|client|e2e|mcp)\/|\.claude\/(?:agents|skills|hooks)|\.it\.test|next-intl|db:generate|check:boundaries|[Ѐ-ӿ]+/g;
+
+// A fenced code block. The closing fence must use the same character and be at least as long as the opening one,
+// so a shorter fence inside a longer one does not end it. Indented fences (in lists) count too.
+const FENCE = /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\1[`~]*[ \t]*$/gm;
 
 // Where the layout rule applies: plugins extracted from the source project. A list names the skills that were
 // rewritten; the plugin's other skills are third-party copies, where `server/` is an ordinary example.
@@ -75,12 +81,13 @@ function hasLayoutRule(pluginPath) {
 export function check(root) {
   const errors = [];
   const plugins = loadPlugins(root);
-  const names = [...plugins.keys()].map(escape).join("|");
+  // "(?!)" never matches, so an empty list switches its rule off instead of matching everything.
+  const names = [...plugins.keys()].map(escape).join("|") || "(?!)";
   const components = [...plugins.values()].flatMap((p) => [...p.components]);
-  if (!components.length) return errors;
+  const componentSet = new Set(components);
 
   const reference = new RegExp(`(?<![\\w-])(${names}):([a-z0-9][a-z0-9-]*)`, "g");
-  const any = components.map(escape).join("|");
+  const any = components.map(escape).join("|") || "(?!)";
   const hyphenated = components.filter((c) => c.includes("-")).map(escape).join("|") || "(?!)";
   // `name`, /name, or a hyphenated name anywhere, unless a plugin prefix or a path comes before it.
   const bare = new RegExp(
@@ -94,7 +101,10 @@ export function check(root) {
       const inside = relative(dir, file).split(sep).join("/");
       if (!TEXT.has(extname(file)) || inside === "THIRD_PARTY_NOTICES.md") continue;
 
-      const report = (text, index, message) => errors.push(`plugins/${pluginPath}:${lineOf(text, index)}: ${message}`);
+      const report = (text, index, message) => {
+        const error = `plugins/${pluginPath}:${lineOf(text, index)}: ${message}`;
+        if (!errors.includes(error)) errors.push(error);
+      };
       let text = readFileSync(file, "utf8");
 
       // The marketplace's own name contains the name of the source project.
@@ -102,7 +112,14 @@ export function check(root) {
       if (inside === ".claude-plugin/plugin.json") text = blank(text, /MaxDMT16/g);
       for (const allowed of ALLOWED[pluginPath] ?? []) text = blank(text, new RegExp(escape(allowed), "g"));
 
-      for (const m of text.matchAll(IDENTITY)) report(text, m.index, `"${m[0]}" belongs to the source project`);
+      // One report per place: "MockLLMProvider" also matches "LLMProvider", so skip matches inside an earlier one.
+      const found = [...text.matchAll(IDENTITY), ...text.matchAll(IDENTITY_CASE)].sort((a, b) => a.index - b.index);
+      let reportedUntil = 0;
+      for (const m of found) {
+        if (m.index < reportedUntil) continue;
+        reportedUntil = m.index + m[0].length;
+        report(text, m.index, `"${m[0]}" belongs to the source project`);
+      }
       if (hasLayoutRule(pluginPath)) {
         for (const m of text.matchAll(LAYOUT)) report(text, m.index, `"${m[0]}" assumes the source project's layout`);
       }
@@ -110,7 +127,7 @@ export function check(root) {
       if (extname(file) !== ".md") continue;
 
       // Links, outside code.
-      const prose = blank(blank(text, /^(```|~~~)[\s\S]*?^\1/gm), /`[^`\n]*`/g);
+      const prose = blank(blank(text, FENCE), /`[^`\n]*`/g);
       for (const m of prose.matchAll(/\]\(<?([^)\s>]+)>?[^)]*\)/g)) {
         const target = m[1].split("#")[0];
         if (!target || /^[a-z][a-z+.-]*:/i.test(target) || target.startsWith("$")) continue;
@@ -131,8 +148,32 @@ export function check(root) {
       // Names without a prefix, in the extracted agents and the skills that orchestrate them.
       if (EXTRACTED[plugin] === "all" && /^(?:agents|skills|references)\//.test(inside)) {
         const body = blank(text, /^(?:name: .*|#+ .*)$/gm);
-        for (const m of body.matchAll(bare)) {
-          report(text, m.index, `"${m[1] ?? m[2] ?? m[3]}" needs a plugin prefix`);
+        const unprefixed = (m, name) => report(text, m.index, `"${name}" needs a plugin prefix`);
+        for (const m of body.matchAll(bare)) unprefixed(m, m[1] ?? m[2] ?? m[3]);
+
+        // Frontmatter lists of skills, as a block or inline.
+        const frontmatter = text.slice(0, text.match(/^---\n[\s\S]*?\n---/)?.[0].length ?? 0);
+        const own = frontmatter.match(/^name:[ \t]*(\S+)/m)?.[1];
+        const items = [];
+        for (const m of frontmatter.matchAll(/^skills:[ \t]*\n((?:[ \t]+-[^\n]*(?:\n|$))+)/gm)) {
+          for (const item of m[1].matchAll(/^[ \t]*-[ \t]*["']?([^"'\s]+)["']?[ \t]*$/gm)) items.push([m, item[1]]);
+        }
+        for (const m of frontmatter.matchAll(/^skills:[ \t]*\[([^\]\n]*)\]/gm)) {
+          for (const item of m[1].split(",")) items.push([m, item.trim().replace(/^["']|["']$/g, "")]);
+        }
+        for (const [m, name] of items) {
+          if (componentSet.has(name)) unprefixed(m, name);
+        }
+
+        // Agent(name) and subagent_type: name, quoted or in backticks.
+        for (const m of body.matchAll(new RegExp(`Agent\\(\\s*(${any})\\s*\\)`, "g"))) unprefixed(m, m[1]);
+        for (const m of body.matchAll(new RegExp(`subagent_type:\\s*["'\`]?(${any})["'\`]?(?![\\w:-])`, "g"))) {
+          unprefixed(m, m[1]);
+        }
+
+        // Hyphenated names in bold, except the file's own name.
+        for (const m of body.matchAll(new RegExp(`\\*\\*(${hyphenated})\\*\\*`, "g"))) {
+          if (m[1] !== own) unprefixed(m, m[1]);
         }
       }
     }

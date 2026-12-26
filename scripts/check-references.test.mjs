@@ -41,7 +41,7 @@ test("accepts the marketplace name and notices", () => {
   assert.deepEqual(check(root), []);
 });
 
-for (const word of ["DevDigest", "@devdigest/shared", "reviewer-core", "MockLLMProvider", "INSIGHTS.md", "MaxDMT16"]) {
+for (const word of ["DevDigest", "@devdigest/shared", "reviewer-core", "MockLLMProvider", "MockGitClient", "INSIGHTS.md", "MaxDMT16"]) {
   test(`rejects the source project's name: ${word}`, () => {
     put("engineering-paved-path/skills/zod/notes.md", `See ${word}.\n`);
     failsWith(/plugins\/engineering-paved-path\/skills\/zod\/notes\.md:1: .*belongs to the source project/);
@@ -86,3 +86,80 @@ for (const text of ["Load `zod`.", "Ask fact-finder first.", "Run /extra now.", 
     failsWith(/needs a plugin prefix/);
   });
 }
+
+test("checks a plugin that has no skills or agents", () => {
+  const solo = mkdtempSync(join(tmpdir(), "check-references-solo-"));
+  try {
+    mkdirSync(join(solo, "plugins/solo/.claude-plugin"), { recursive: true });
+    writeFileSync(join(solo, "plugins/solo/.claude-plugin/plugin.json"), JSON.stringify({ name: "solo", version: "1.0.0", author: { name: "MaxDMT16" } }));
+    writeFileSync(join(solo, "plugins/solo/README.md"), "Built from DevDigest. See [x](missing.md).\n");
+    const errors = check(solo);
+    assert.equal(errors.length, 2, errors.join("\n"));
+    assert.match(errors[0], /belongs to the source project/);
+    assert.match(errors[1], /broken link: missing\.md/);
+  } finally {
+    rmSync(solo, { recursive: true, force: true });
+  }
+});
+
+test("rejects an unprefixed skill in a frontmatter list", () => {
+  put("sdd-engineering/agents/plan-writer.md", "---\nname: plan-writer\nskills:\n  - zod\n---\nBody.\n");
+  failsWith(/"zod" needs a plugin prefix/);
+});
+
+test("rejects an unprefixed skill in an inline frontmatter list", () => {
+  put("sdd-engineering/agents/plan-writer.md", "---\nname: plan-writer\nskills: [zod]\n---\nBody.\n");
+  failsWith(/"zod" needs a plugin prefix/);
+});
+
+test("accepts a prefixed skill in a frontmatter list", () => {
+  put("sdd-engineering/agents/plan-writer.md", "---\nname: plan-writer\nskills:\n  - engineering-paved-path:zod\n---\nBody.\n");
+  assert.deepEqual(check(root), []);
+});
+
+const researcher = () => put("engineering-paved-path/agents/researcher.md", "---\nname: researcher\n---\nResearch.\n");
+
+test("rejects Agent() with an unprefixed name", () => {
+  researcher();
+  agent("Call Agent(researcher).");
+  failsWith(/"researcher" needs a plugin prefix/);
+});
+
+for (const text of ["subagent_type: researcher", 'subagent_type: "researcher"', "subagent_type: `researcher`"]) {
+  test(`rejects an unprefixed subagent_type: ${text}`, () => {
+    researcher();
+    agent(text);
+    failsWith(/"researcher" needs a plugin prefix/);
+  });
+}
+
+test("accepts prefixed Agent() and subagent_type", () => {
+  researcher();
+  agent('Call Agent(engineering-paved-path:researcher) with subagent_type: "engineering-paved-path:researcher".');
+  assert.deepEqual(check(root), []);
+});
+
+test("rejects an unprefixed hyphenated name in bold", () => {
+  agent("Ask **fact-finder** first.");
+  failsWith(/"fact-finder" needs a plugin prefix/);
+});
+
+test("accepts bold for the file's own name", () => {
+  put("sdd-engineering/agents/implementer-backend.md", "---\nname: implementer-backend\n---\nYou are **implementer-backend**.\n");
+  assert.deepEqual(check(root), []);
+});
+
+test("accepts ordinary words that contain project names", () => {
+  put("engineering-paved-path/skills/zod/notes.md", "Share your insights. Use mockGithub in tests.\n");
+  assert.deepEqual(check(root), []);
+});
+
+test("ignores links in an indented fence inside a list", () => {
+  agent("- Step one:\n\n  ```md\n  [x](missing.md)\n  ```");
+  assert.deepEqual(check(root), []);
+});
+
+test("keeps a fence nested in a longer fence closed, and still reports a broken link after it", () => {
+  agent("````md\n```md\n[x](missing.md)\n```\n````\n\nThen [real](gone.md).");
+  failsWith(/broken link: gone\.md/);
+});
