@@ -29,9 +29,14 @@ claude plugin update <plugin>@dev-digest-ai-marketplace-md
 
 ## Plugins
 
-None yet. The catalog lives in
-[`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json); you can also browse it with
-`/plugin` in Claude Code.
+| Plugin | What it does | Depends on |
+| :- | :- | :- |
+| [`sdd-engineering`](plugins/sdd-engineering/README.md) | Spec Driven Development: spec, plan, parallel implementation, verification, retro | the three below |
+| [`engineering-paved-path`](plugins/engineering-paved-path/README.md) | Best-practice skills for TypeScript web projects | |
+| [`research-tools`](plugins/research-tools/README.md) | A read-only agent that researches the project and the web | |
+| [`architecture-review`](plugins/architecture-review/README.md) | A read-only agent that checks a diff against your `docs/architecture.md` | |
+
+You can also browse the catalog with `/plugin` in Claude Code.
 
 ## Contribute
 
