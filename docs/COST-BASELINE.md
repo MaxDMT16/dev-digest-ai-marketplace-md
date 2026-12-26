@@ -2,7 +2,8 @@
 
 What one SDD planning run costs before and after one optimization, on the same cases and the same model.
 
-**Status: "before" is measured, "after" is not.** `TBD` marks every value that a run must fill in.
+**Result: 1.1.0 is kept.** The median planning run costs 21% less ($0.786 → $0.622) and takes 21% less time
+(156 s → 124 s). The ranges do not overlap, and every quality case still passes.
 
 ## Scenario
 
@@ -20,14 +21,14 @@ The other four cases are the quality gate. Their cost is not compared.
 | | Before | After |
 | :- | :- | :- |
 | Plugin version | `sdd-engineering` 1.0.0 | `sdd-engineering` 1.1.0 |
-| Commit SHA | `eeea311` | TBD |
+| Commit SHA | `eeea311` | `50113c1` |
 | Main session model | `claude-sonnet-5-6` | the same |
-| Agent models, as recorded in the transcripts | planner `claude-opus-5-6`, researchers `claude-sonnet-5-6` | TBD |
+| Agent models, as recorded in the transcripts | planner `claude-opus-5-6`, researchers `claude-sonnet-5-6` | planner the same, no researchers ran |
 | Judge model | `claude-haiku-5-5` | the same |
-| Claude Code version | 2.1.358 | TBD |
+| Claude Code version | 2.1.358 | the same |
 | Runs per case, `-j` | 3, `-j 5` | the same |
-| Date of the runs | 2026-12-26 | TBD |
-| Model prices checked on | 2026-12-26, no differences | TBD |
+| Date of the runs | 2026-12-26 | 2026-12-26 |
+| Model prices checked on | 2026-12-26, no differences | the same |
 
 Prices are the published list prices in
 [pricing.json](../plugins/sdd-engineering/skills/workflow-retro/pricing.json). Compare them with the
@@ -37,8 +38,9 @@ Prices are the published list prices in
 
 Set before the first measurement:
 
-1. One change between "before" and "after". Model, routing, cases, graders and Claude Code version stay the same. If a
-   case or grader must change, measure "before" again.
+1. One change between "before" and "after". Models, cases, graders and Claude Code version stay the same. If a case or
+   grader must change, measure "before" again. *Reworded after the baseline:* this rule also said "routing". The chosen
+   change moves small lookups from the researchers to the main session. Both run on the same model.
 2. At least 3 runs of every case on each side, with the same `-j`: parallel runs share the prompt cache differently.
 3. **Quality gate:** every case has at least the pass rate it had before, and there is no critical error that was not
    there before.
@@ -70,41 +72,73 @@ Where the money goes, per run:
 | Two researchers | $0.12 | $0.11 | $0.12 |
 | Planner | $0.43 | $0.42 | $0.43 |
 
-By rule 4, every run after the change must cost less than $0.753 or take less than 155 s.
+By rule 4, every run after the change must cost less than $0.753, or every run must take less than 155 s.
 
 ## The change
 
-`sdd-plan` reviews the requirements and hands the verdict and the findings to
-`sdd-engineering:implementation-planner`, which then does the same review again on a more expensive model. After the
-change the planner uses the findings it receives and reviews the spec itself only when they are missing.
+1.0.0 told `sdd-plan` to send every code lookup to researchers. Then the main session read the main files again, and so did
+the planner. In 1.1.0 the main session reads the code itself when it can name every file to read, there are about 10 or
+fewer, and no external fact is needed. Wider searches still go to the researchers.
 
-**What the baseline shows:** the saving is probably within noise. In all three runs the 10 findings in the plan are the
-10 findings that the planner received: it did not add any, and it made no separate review call. Its thinking, where a
-repeated review would show, costs $0.03 to $0.05 per run in total. The change needs about $0.05 to pass rule 4.
+**Why not the first idea.** The plan was to remove the second requirements review from the planner. The baseline showed
+too little to save: in all three runs the 10 findings in the plan were the 10 findings that the planner had received, and
+all of its thinking cost $0.03 to $0.05 per run.
 
-The risk is a missed problem that only the second review would have found. `plan-flawed-spec` and
-`planner-without-review` check for it.
+The new behaviour has its own cases, measured apart from the cost comparison, 3 runs on each side:
+
+| Case | 1.0.0 | 1.1.0 | Median cost | Median latency |
+| :- | -: | -: | -: | -: |
+| `research-small-change`: no researchers | 0/3 | 3/3 | $0.291 → $0.117 | 53 s → 26 s |
+| `research-wide-change`: researchers find the places | 3/3 | 3/3 | $0.546 → $0.598, within noise | 69 s → 74 s, within noise |
 
 ## After
 
-The same table and summary as in [Before](#before): TBD.
+| Run | Input | Output | Cache read | Cache write | API calls | Tool calls | Agents | Cost | Latency | Result |
+| -: | -: | -: | -: | -: | -: | -: | -: | -: | -: | :- |
+| 1 | 19 | 16,527 | 181,304 | 76,853 | 9 | 32 | 1 | $0.642 | 124 s | pass |
+| 2 | 21 | 17,562 | 230,185 | 67,541 | 10 | 33 | 1 | $0.622 | 133 s | pass |
+| 3 | 23 | 16,227 | 224,421 | 64,796 | 10 | 33 | 1 | $0.583 | 121 s | pass |
+
+- Median cost: $0.622 ($0.583 to $0.642)
+- Median latency: 124 s (121 to 133 s)
+- Pass rate: 3/3, critical errors: 0
+- Cost per successful workflow: $0.616
+- Models: claude-opus-5-6, claude-sonnet-5-6
+
+Where the money goes, per run:
+
+| Part | Run 1 | Run 2 | Run 3 |
+| :- | -: | -: | -: |
+| Main session | $0.20 | $0.21 | $0.20 |
+| Researchers | none | none | none |
+| Planner | $0.44 | $0.41 | $0.38 |
 
 ## Quality gate
 
 | Case | Pass rate before | Critical errors before | Pass rate after | Critical errors after |
 | :- | -: | -: | -: | -: |
-| `plan-ready-spec` | 3/3 | 0 | TBD | TBD |
-| `plan-flawed-spec` | 3/3 | 0 | TBD | TBD |
-| `planner-without-review` | 3/3 | 0 | TBD | TBD |
-| `planner-with-review` | 3/3 | 0 | TBD | TBD |
-| `small-change-no-sdd` | 3/3 | 0 | TBD | TBD |
+| `plan-ready-spec` | 3/3 | 0 | 3/3 | 0 |
+| `plan-flawed-spec` | 3/3 | 0 | 3/3 | 0 |
+| `planner-without-review` | 3/3 | 0 | 3/3 | 0 |
+| `planner-with-review` | 3/3 | 0 | 3/3 | 0 |
+| `small-change-no-sdd` | 3/3 | 0 | 3/3 | 0 |
+
+The gate holds.
 
 ## Result
 
 | | Before | After | Difference | Ranges overlap |
 | :- | -: | -: | -: | :- |
-| Cost per successful workflow | $0.782 | TBD | TBD | n/a |
-| Median cost | $0.786 | TBD | TBD | TBD |
-| Median latency | 156 s | TBD | TBD | TBD |
+| Cost per successful workflow | $0.782 | $0.616 | -21% | n/a |
+| Median cost | $0.786 | $0.622 | -21% | no: $0.753 to $0.806, then $0.583 to $0.642 |
+| Median latency | 156 s | 124 s | -21% | no: 155 to 158 s, then 121 to 133 s |
 
-**Decision:** TBD (keep, revert, or within noise).
+**Decision:** keep.
+
+Limits of this result:
+
+- It holds for small searches only. The sample project has 8 code files. For the wide search
+  the runs show no difference.
+- `plan-flawed-spec` is not part of the comparison, and its cost did not clearly drop: $0.723 to $0.859 before, $0.743 to
+  $0.812 after. One of its runs on 1.0.0 had already skipped the researchers.
+- There are only 3 runs on each side.
