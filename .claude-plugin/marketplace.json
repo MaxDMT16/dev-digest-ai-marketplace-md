@@ -19,6 +19,11 @@
       "name": "architecture-review",
       "source": "./plugins/architecture-review",
       "category": "development"
+    },
+    {
+      "name": "sdd-engineering",
+      "source": "./plugins/sdd-engineering",
+      "category": "development"
     }
   ]
 }
