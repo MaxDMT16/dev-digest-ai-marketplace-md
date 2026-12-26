@@ -4,5 +4,11 @@
   "owner": {
     "name": "MaxDMT16"
   },
-  "plugins": []
+  "plugins": [
+    {
+      "name": "engineering-paved-path",
+      "source": "./plugins/engineering-paved-path",
+      "category": "development"
+    }
+  ]
 }

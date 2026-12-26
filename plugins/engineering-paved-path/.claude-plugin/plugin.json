@@ -1,0 +1,6 @@
+{
+  "name": "engineering-paved-path",
+  "version": "1.0.0",
+  "description": "Best-practice skills for TypeScript web projects: React, Next.js, Fastify, architecture, data, testing and security. For engineers and for agents that write or review code.",
+  "author": { "name": "MaxDMT16" }
+}
