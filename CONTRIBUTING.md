@@ -35,9 +35,13 @@ Read these before you start:
    {
      "name": "my-plugin",
      "source": "./plugins/my-plugin",
-     "category": "productivity"
+     "category": "productivity",
+     "keywords": ["meetings", "notes"]
    }
    ```
+
+   The [catalog site](https://maxdmt16.github.io/dev-digest-ai-marketplace-md/) uses
+   [`keywords`](docs/PLUGIN-GUIDELINES.md#catalog-site) as filters.
 
 5. Check it and try it in a real session:
 
@@ -51,7 +55,8 @@ Read these before you start:
 
 6. Optionally, add yourself as the plugin's owner in [CODEOWNERS](CODEOWNERS).
 
-7. Open a pull request. CI runs the same checks and verifies that changed plugins have a new version.
+7. Open a pull request. CI runs the same checks, verifies that changed plugins have a new version and builds
+   the catalog site.
    The reviewer goes through the [script review](docs/SECURITY.md#script-review) list.
 
 8. After the merge, [tag the release](docs/RELEASES.md#release-a-plugin).

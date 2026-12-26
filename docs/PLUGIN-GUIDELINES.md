@@ -79,4 +79,19 @@ List the plugins yours needs in `plugin.json`. They are installed automatically:
 - In plugins, `hooks`, `mcpServers` and `permissionMode` in an agent's frontmatter are ignored. Put
   hooks in `hooks/hooks.json`.
 
+## Catalog site
+
+The [site](https://maxdmt16.github.io/dev-digest-ai-marketplace-md/) is built from the plugin files on every
+push to `main`. Everything in a plugin's README, skills, agents and commands becomes public there.
+
+- Set `keywords` in the plugin's entry in `marketplace.json`: lowercase, with hyphens between words. They do not
+  need a version bump there.
+- A skill, agent, command or hook gets a plugin keyword only if its own name or description mentions it. A skill
+  can add its own in `metadata.tags` in its frontmatter.
+- The build fails if a `README.md`, a name or a description is missing, or if `plugin.json` sets custom paths for
+  `skills`, `agents`, `commands`, `hooks` or `mcpServers`. Use the default folders.
+- "What's new" shows the first line of the commit that introduced a version, so make it readable.
+
+To see your plugin on the site before you open a pull request, run `npm ci` and then `npm run dev` in `site/`.
+
 Rules for permissions, secrets and scripts are in [SECURITY.md](SECURITY.md).

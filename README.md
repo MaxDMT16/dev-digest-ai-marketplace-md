@@ -3,20 +3,21 @@
 A shared marketplace of Claude Code plugins for any team and any stack.
 Each plugin is a small unit you can install on its own.
 
+**[Browse the catalog](https://maxdmt16.github.io/dev-digest-ai-marketplace-md/)** to search the plugins, skills
+and agents and copy an install command.
+
 ## Install
 
-The repository is private: you need read access to it and working GitHub credentials for `git`, over SSH or
-through `gh auth login` and `gh auth setup-git`.
+Install a plugin with one command. It also adds the marketplace, and dependencies are installed automatically:
 
-Add the marketplace once:
+```bash
+claude plugin install <plugin> --marketplace MaxDMT16/dev-digest-ai-marketplace-md
+```
+
+If your Claude Code does not know `--marketplace`, update it, or use two commands:
 
 ```bash
 claude plugin marketplace add MaxDMT16/dev-digest-ai-marketplace-md
-```
-
-Then install what you need. Dependencies are installed automatically:
-
-```bash
 claude plugin install <plugin>@dev-digest-ai-marketplace-md
 ```
 
@@ -36,7 +37,7 @@ claude plugin update <plugin>@dev-digest-ai-marketplace-md
 | [`research-tools`](plugins/research-tools/README.md) | A read-only agent that researches the project and the web | |
 | [`architecture-review`](plugins/architecture-review/README.md) | A read-only agent that checks a diff against your `docs/architecture.md` | |
 
-You can also browse the catalog with `/plugin` in Claude Code.
+You can also browse the plugins with `/plugin` in Claude Code.
 
 ## Contribute
 
