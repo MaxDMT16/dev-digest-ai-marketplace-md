@@ -137,7 +137,7 @@ export const STATUS_ORDER = ['NEW', 'PAID', 'SHIPPED'] as const satisfies readon
 
 ❌
 ```tsx
-function OrderCard({ order, compact, showTotal, showLines, highlightLate }: Props) {
+function OrderCard({ order, compact, showTotal, showLines, highlightNew }: Props) {
   const renderBadge = (s: OrderStatus) => <span className={…}>{s}</span>;
   return (
     <div>
@@ -160,7 +160,7 @@ function OrderCard({ order, variant = 'default', children }: {
 
 // caller decides what to show
 <OrderCard order={order}>
-  <OrderLines lines={order.lines} highlight="late" />
+  <OrderLines lines={order.lines} highlight="NEW" />
   <PriceBadge value={order.total} />
 </OrderCard>
 ```
@@ -199,7 +199,7 @@ export default function Layout({ children }) {
 export function SearchBox() { const [q, setQ] = useState(''); … }
 ```
 
-> **Examples 8–9 apply only to data model (b), a Next app with a server-only DAL.** In an app that calls an external backend through client data hooks, a new page uses a data hook plus a mutation hook instead (see SKILL.md, "Map the levels to the project").
+> **Examples 8–9 apply only to data model (b), a Next app with a server-only DAL.** In an app that calls an external backend through client data hooks, a new page uses a data hook plus a mutation hook instead (see SKILL.md, "Next.js data and mutations (N3)").
 
 ## 8. Server Component calling its own Route Handler → call the data layer
 

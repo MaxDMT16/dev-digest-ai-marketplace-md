@@ -63,7 +63,7 @@ Four thin layers [S42][S43]:
 3. **Domain** — plain TS functions, **no React, no fetch**, unit-tested directly [S53].
 4. **API layer** — one client; per-resource request functions/data hooks returning frontend-shaped data; components never call `fetch` or parse raw responses [S26].
 
-Add a use-case/service layer only when real multi-step logic exists [S43]. Before adding a data hook, check that the backend endpoint and contract exist — a missing endpoint makes it a cross-package change.
+Add a use-case/service layer only when real multi-step logic exists [S43]. Before adding a data hook, check that the backend endpoint and contract exist — a missing endpoint means backend work too.
 
 ## State (R6)
 
@@ -99,7 +99,7 @@ Order [S47][S1][S5][S7]: local `useState` → push down to the one child that us
 
 - New import lines: `@/` alias across top-level areas, relative imports inside one component or feature folder [S25]. If the module is already imported, add the symbol to that existing statement. Leave existing deep relative imports alone (precedence rule 4).
 - ❌ Creating new `export *` barrels per folder or feature (they cause cycles and slow dev and test runs) [S50][S51]. ✅ A thin `index.ts` that re-exports the one component of its folder. An **existing** aggregate barrel (e.g. a hooks index) stays: register a new sibling module in it the same way the others are.
-- Boundaries can be enforced with `import/no-restricted-paths` or `eslint-plugin-boundaries` [S48][S49]. If the package has no lint setup, the reviewer enforces them.
+- Boundaries can be enforced with `import/no-restricted-paths` or `eslint-plugin-boundaries` [S48][S49]. If the project has no lint rule for import boundaries, enforce them in review.
 
 ## Version notes
 
@@ -118,8 +118,6 @@ Before you add a file, find the project's name for each level and use it:
 | Domain helpers, shared constants | `lib/<topic>`, `domain/`, `utils/<topic>` |
 | Strings | the i18n message files, if there are any |
 
-If the project has no lint rule for import boundaries, enforce them in review.
-
 ## Review checklist
 
 1. Does the new code follow the project rules and its siblings' structure, naming and imports?
@@ -131,4 +129,4 @@ If the project has no lint rule for import boundaries, enforce them in review.
 7. Is `'use client'` placed per the data model and convention, as low as possible?
 8. (DAL apps) Do actions/route handlers validate *and* authorize? Does any Server Component fetch its own `/api`?
 9. Any new `export *` barrel, dumping-ground `utils`, or hard-coded user-visible string?
-10. Does the backend endpoint/contract exist — or is this a cross-package change that needs a spec?
+10. Does the backend endpoint/contract exist, or is backend work needed first?
