@@ -25,7 +25,7 @@
 **Shell variables used below.** Shell state does not survive between calls, so start each block with:
 
 ```bash
-export REPO=/Users/maksim/work/neoversity/ai-agentic-engineering/dev-digest-ai-marketplace-md
+export REPO=$(git rev-parse --show-toplevel)
 export SRC=/tmp/dev-digest-src/.claude
 cd "$REPO"
 ```
@@ -2008,7 +2008,7 @@ Expected: `Fixtures are in /tmp/sdd-trial/fx`. `npm run -s verify` in `a` passes
 #!/usr/bin/env bash
 # run.sh <name> <fixture> <prompt>: works in its own copy of the fixture, result in /tmp/sdd-trial/out/<name>.json
 set -euo pipefail
-T=/tmp/sdd-trial; REPO=/Users/maksim/work/neoversity/ai-agentic-engineering/dev-digest-ai-marketplace-md
+T=/tmp/sdd-trial; REPO=$(git rev-parse --show-toplevel)
 mkdir -p "$T/out" "$T/work"; cp -R "$T/fx/$2" "$T/work/$1"; cd "$T/work/$1"
 claude -p --setting-sources project --plugin-dir "$REPO/plugins" --permission-mode bypassPermissions \
   --output-format json "$3" < /dev/null > "$T/out/$1.json" 2> "$T/out/$1.err"
