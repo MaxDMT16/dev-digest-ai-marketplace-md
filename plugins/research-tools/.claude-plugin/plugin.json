@@ -1,0 +1,6 @@
+{
+  "name": "research-tools",
+  "version": "1.0.0",
+  "description": "A read-only agent that researches the current project and the web and reports findings with sources. For anyone who needs facts before a decision.",
+  "author": { "name": "MaxDMT16" }
+}

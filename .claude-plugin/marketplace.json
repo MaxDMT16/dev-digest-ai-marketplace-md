@@ -9,6 +9,11 @@
       "name": "engineering-paved-path",
       "source": "./plugins/engineering-paved-path",
       "category": "development"
+    },
+    {
+      "name": "research-tools",
+      "source": "./plugins/research-tools",
+      "category": "development"
     }
   ]
 }
