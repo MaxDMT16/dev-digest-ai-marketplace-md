@@ -61,6 +61,7 @@ List the plugins yours needs in `plugin.json`. They are installed automatically:
 ```
 
 - Refer to a dependency's parts with the plugin name as a prefix, for example `other-plugin:some-skill`.
+  `scripts/check-references.mjs` checks that the part exists and that its plugin is a declared dependency.
 - A plain name accepts any version. Set a range if a breaking change in the dependency would break your
   plugin. Ranges rely on [release tags](RELEASES.md#release-a-plugin).
 - Depend only on plugins from this marketplace. For another marketplace, the owner must first review it

@@ -1,0 +1,16 @@
+{
+  "description": "Limits the implementation-planner agent to docs/plans/*.md. Every other edit passes.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/allow-paths.mjs\" sdd-engineering:implementation-planner 'docs/plans/*.md'"
+          }
+        ]
+      }
+    ]
+  }
+}

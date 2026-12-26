@@ -1,0 +1,6 @@
+{
+  "name": "architecture-review",
+  "version": "1.0.0",
+  "description": "A read-only agent that checks a diff against the architecture rules in the project's own docs/architecture.md. For teams that want reviews to follow their rules, not general advice.",
+  "author": { "name": "MaxDMT16" }
+}

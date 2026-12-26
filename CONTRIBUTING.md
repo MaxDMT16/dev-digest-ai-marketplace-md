@@ -45,6 +45,7 @@ Read these before you start:
    claude plugin validate --strict .
    claude plugin validate --strict plugins/my-plugin
    node scripts/check-marketplace.mjs
+   node scripts/check-references.mjs
    claude --plugin-dir plugins/my-plugin
    ```
 

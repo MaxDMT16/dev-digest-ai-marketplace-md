@@ -25,6 +25,12 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node scripts/check-marketplace.mjs $BASE_SHA
 
+      - name: Check references and portability
+        run: node scripts/check-references.mjs
+
+      - name: Run script tests
+        run: find scripts plugins -name '*.test.mjs' -print0 | xargs -0 node --test
+
       - name: Validate marketplace and plugins
         run: |
           # An empty catalog is allowed, but --strict fails on its "no plugins" warning.
