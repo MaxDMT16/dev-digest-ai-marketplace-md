@@ -8,22 +8,26 @@
     {
       "name": "engineering-paved-path",
       "source": "./plugins/engineering-paved-path",
-      "category": "development"
+      "category": "development",
+      "keywords": ["typescript", "react", "nextjs", "fastify", "postgresql", "architecture", "testing", "security", "best-practices"]
     },
     {
       "name": "research-tools",
       "source": "./plugins/research-tools",
-      "category": "development"
+      "category": "development",
+      "keywords": ["research", "web-search", "documentation", "read-only"]
     },
     {
       "name": "architecture-review",
       "source": "./plugins/architecture-review",
-      "category": "development"
+      "category": "development",
+      "keywords": ["architecture", "code-review", "read-only"]
     },
     {
       "name": "sdd-engineering",
       "source": "./plugins/sdd-engineering",
-      "category": "development"
+      "category": "development",
+      "keywords": ["spec-driven-development", "planning", "workflow", "verification", "retro"]
     }
   ]
 }
