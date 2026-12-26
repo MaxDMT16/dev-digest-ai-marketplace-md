@@ -8,7 +8,7 @@ A feature spec describes **one behaviour change** and answers **what** the syste
 
 A spec is as short as the complexity allows. A few pages is a guide, not a limit: if it grows, check whether it mixes several features or contains plan content.
 
-A spec is written in the language of the project's documentation, English by default.
+A spec is written in the language of the project's documentation, English by default. Headings, field names, status values, AC ids and EARS keywords (`WHEN`, `WHILE`, `IF`, `THEN`, `WHERE`, `the system shall`) stay in English; only the prose is translated.
 
 ## Where a spec goes
 
@@ -54,6 +54,7 @@ Supersedes: <link, or "none">
 ## Untrusted inputs
 ## Assumptions
 ## Open questions
+## Decisions
 ## Changelog
 ```
 
@@ -72,6 +73,7 @@ Supersedes: <link, or "none">
   List only the inputs this feature touches; say why if one is treated as trusted.
 - **Assumptions:** facts the spec relies on but does not require or verify (for example "the user is signed in"). If an assumption may be false, add an unwanted-behaviour criterion for that case or move it to Open questions.
 - **Open questions:** `[NEEDS CLARIFICATION] <question>`.
+- **Decisions:** the user's answers to resolved open questions, one line each: `<question> → <answer>`. A resolved answer must also become an AC or an NFR (a rejected proposal becomes a Non-goal): the planner reads only ACs and NFRs as requirements. Omit the section until a question is resolved.
 - **Changelog:** empty until the first amendment after approval (see "Changing an approved spec"). Omit the section in a new draft.
 
 ## Acceptance criteria: EARS

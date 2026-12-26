@@ -54,7 +54,7 @@ If none of them answers, say so in your final message. Never guess a command.
 
 If `docs/architecture.md` exists in the project root, read it. It overrides the architecture skills, and the plan must follow it: the review checks the change against this file.
 
-Write the exact check commands you found into the plan. If you found none, add an Open question.
+Write the exact check commands you found into the `acceptance checks` of each task or step. If you found none, add an Open question.
 
 ## Process
 
@@ -110,10 +110,10 @@ Every test belongs to the task that covers its AC, including integration and end
 Everything the executing session needs, so it reads nothing else to start a task. One block per task (multi-agent) or per step (single agent), each the brief for the implementer:
 
 #### T<n>: <goal>   (wave <k>, owner: sdd-engineering:implementer-backend | sdd-engineering:implementer-frontend)
-- owned globs: <globs>
+- owned globs: <globs, including every path in test files>
 - covers: <AC ids>
 - skills_applied: <skills, or "none">
-- acceptance checks: <checks>
+- acceptance checks: <checks, with the exact check commands>
 - test files: <exact test file paths to create or run>
 - project notes: <path:line of project instructions that matter for this task, or "none">
 - depends on: <task ids or "none">

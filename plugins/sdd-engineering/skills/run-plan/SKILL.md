@@ -28,7 +28,7 @@ Keep a todo list with one item per step.
 
 - **Multi-agent:** for each wave in order, spawn the tasks of the wave in ONE message, each with the agent named in `owner`: `sdd-engineering:implementer-backend` or `sdd-engineering:implementer-frontend`. Their globs must not overlap. Wait for the whole wave, run its check, then start the next.
 - **Single agent:** run the steps one at a time with the same agents, and run each step's check before the next step. The steps have no owners, globs or waves, so build each brief yourself:
-  - agent: the step changes the interface → `sdd-engineering:implementer-frontend`; everything else → `sdd-engineering:implementer-backend`;
+  - agent: the step changes the user interface → `sdd-engineering:implementer-frontend`; everything else → `sdd-engineering:implementer-backend`;
   - task id and goal: the step's number and text; acceptance checks: the check after the step;
   - owned globs: the step's files and their tests;
   - `skills_applied`: the skills the plan names for the step, else `skills_applied: none`;
