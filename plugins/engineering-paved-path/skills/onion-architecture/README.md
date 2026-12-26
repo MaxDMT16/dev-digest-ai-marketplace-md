@@ -222,7 +222,7 @@ https://github.com/LukasNiessen/ArchUnitTS
 | C6 | The core compiles and is tested without infrastructure | S3, S6, S12 | Tests by ring |
 | C7 | Implementations are injected through constructors; a DI container is optional | S2, S3, S13 | DI and wiring |
 | C8 | Modules don't reach into each other's internals or tables | S7, S17 | Forbidden imports |
-| C9 | One encapsulated Fastify plugin per module | S15, S16, S17 | Presentation |
+| C9 | One encapsulated Fastify plugin per module | S15, S16, S17 | Not carried into SKILL.md |
 | C10 | Parse untrusted data at the boundary, then trust the types | S23, S24 | Boundaries |
 | C11 | Multi-step writes are atomic in one transaction | S20, S21, S8 | Repositories; examples §7 |
 | C12 | Technical errors are translated at the edge into domain errors | S9 | External services |

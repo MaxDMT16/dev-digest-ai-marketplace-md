@@ -237,9 +237,12 @@ Three outward edges in one file: the container, a concrete adapter folder, the D
 
 ✅
 ```ts
-// parsePriceList has no I/O, so it is domain code living in the wrong folder.
-// New pure code goes to a pure location (module helpers.ts);
-// the adapter then imports it from there, never the other way round.
+// src/price-list.ts — parsePriceList has no I/O, so it is domain code living in the wrong folder.
+// It moves to a pure file outside modules/ that imports nothing (a kernel file, usable from any ring).
+// The use case and the adapter both import it from there; an adapter never imports from a module.
+
+// application: the use case
+import { parsePriceList } from '../../price-list.js';
 export async function loadPriceList(
   deps: { gateway: PaymentGateway; orderLines: OrderLinesStore },
   order: OrderRef,                   // domain type: { id, total }
