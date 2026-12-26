@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -15,6 +15,13 @@ before(() => {
   mkdirSync(join(root, "docs/plans"), { recursive: true });
   mkdirSync(join(root, "src"));
   symlinkSync(join(root, "src"), join(root, "docs/plans/link"));
+  // Links whose target does not exist, so nobody can tell where a write through them lands.
+  symlinkSync(join(root, "..", `${basename(root)}-gone.md`), join(root, "docs/plans/dangling-out.md"));
+  symlinkSync(join(root, "docs/plans/gone.md"), join(root, "docs/plans/dangling-in.md"));
+  symlinkSync(join(root, "..", `${basename(root)}-gone`), join(root, "docs/plans/dangling-dir"));
+  symlinkSync(join(root, "docs/plans/loop.md"), join(root, "docs/plans/loop.md"));
+  writeFileSync(join(root, "docs/plans/real.md"), "");
+  symlinkSync(join(root, "docs/plans/real.md"), join(root, "docs/plans/alias.md"));
 });
 after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -40,6 +47,26 @@ for (const file of ["src/app.ts", "docs/plans/a.txt", "docs/plans/deep/a.md", "d
     assert.match(stderr, /Allowed for sdd-engineering:implementation-planner: docs\/plans\/\*\.md/);
   });
 }
+
+for (const [file, glob] of [
+  ["docs/plans/dangling-out.md"],
+  ["docs/plans/dangling-in.md"],
+  ["docs/plans/loop.md"],
+  ["docs/plans/dangling-dir/a.md", "docs/**/*.md"],
+  ["docs/plans/dangling-dir/deeper/a.md", "docs/**/*.md"],
+]) {
+  test(`blocks the planner on the unresolvable link in ${file}`, () => {
+    const { status, stderr } = run({ agent_type: PLANNER, tool_input: { file_path: join(root, file) } }, glob);
+    assert.equal(status, 2);
+    assert.match(stderr, /symlink that cannot be resolved/);
+  });
+}
+
+test("lets the planner write through a link that resolves inside the scope, and into missing folders", () => {
+  assert.equal(edit(PLANNER, "docs/plans/alias.md").status, 0);
+  assert.equal(edit(PLANNER, "docs/plans/real.md").status, 0);
+  assert.equal(run({ agent_type: PLANNER, tool_input: { file_path: "docs/new/deeper/a.md" } }, "docs/**/*.md").status, 0);
+});
 
 test("blocks the planner when the path is missing", () => assert.equal(run({ agent_type: PLANNER, tool_input: {} }).status, 2));
 
