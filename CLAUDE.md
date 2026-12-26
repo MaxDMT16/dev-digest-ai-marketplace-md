@@ -5,6 +5,7 @@ This repository is a catalog of independent Claude Code plugins, not an applicat
 - `.claude-plugin/marketplace.json`: the catalog. Every plugin folder needs an entry here.
 - `plugins/<name>/`: one flat folder per plugin. Do not group plugins into subfolders; use `category`
   in the catalog entry.
+- `evals/`: test cases for the plugins, outside `plugins/` on purpose. See [evals/README.md](evals/README.md).
 - `site/`: the public catalog site, built from the files above and deployed by `.github/workflows/site.yml`. It is
   the only part with a `package.json`; plugins and `scripts/` have no dependencies.
 
