@@ -11,6 +11,8 @@ not need a new plugin version. The same cases can then run against two versions 
 | `plan-flawed-spec` | The planning step reports the problems planted in a spec. |
 | `planner-without-review` | The planner alone, given no review, finds the same problems itself. |
 | `planner-with-review` | The planner alone, given a review and the user's decisions, keeps and follows them. |
+| `research-small-change` | The research step reads a few known files itself, without researchers. |
+| `research-wide-change` | The research step still uses researchers when the files are not known, and finds the places. |
 | `small-change-no-sdd` | Negative: a small change does not start the SDD workflow. |
 
 The planted problems: AC-3 and AC-6 contradict each other, the code has no support agent role that the spec relies on,
@@ -30,7 +32,9 @@ claude plugin eval . --ablation none --scaffold --trust-plugin --no-publish --ke
 node scripts/eval-metrics.mjs evals/results/<timestamp>/aggregate-result.json
 ```
 
-- One run of every case costs about $3 and takes about 3 minutes. For a baseline use `--runs 3 --max-cost-usd 15`.
+- One run of every case costs about $3.50 and takes about 4 minutes.
+- For [COST-BASELINE.md](../docs/COST-BASELINE.md) use `--tag cost quality negative --runs 3 --max-cost-usd 15`, always with
+  the same `-j`, and run `--tag research` separately.
 - `--case <name>` runs one case.
 - `--keep-temp` keeps the transcripts that `eval-metrics.mjs` reads. The output names the folders.
   Delete them afterwards: `chmod -R u+rwx <folder> && rm -r <folder>`.
