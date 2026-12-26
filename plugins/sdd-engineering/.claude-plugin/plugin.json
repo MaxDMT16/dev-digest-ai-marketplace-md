@@ -1,6 +1,6 @@
 {
   "name": "sdd-engineering",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Spec Driven Development for Claude Code: interview, spec, plan, parallel implementation, verification and a retro of the run. For engineers who build medium and large changes with agents.",
   "author": { "name": "MaxDMT16" },
   "dependencies": [

@@ -36,7 +36,7 @@ stacks the agents follow the plan and your project's rules.
 - `spec-creator` and `implementation-planner` write the spec and the plan.
 - `implementer-backend` and `implementer-frontend` implement one task each.
 - `plan-verifier` compares the result with the spec.
-- From other plugins, installed automatically: `research-tools:researcher`,
+- From other plugins, installed automatically: `research-tools:researcher` (`sdd-plan` skips it for a small search),
   `architecture-review:architecture-reviewer` and the skills of `engineering-paved-path`.
 
 ## Hook and scripts
