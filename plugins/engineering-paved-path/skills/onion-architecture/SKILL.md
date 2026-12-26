@@ -11,7 +11,7 @@ Dependency-direction rules for a backend. `[S#]` = source in [README.md](README.
 
 1. **Project rules win.** `docs/architecture.md`, `AGENTS.md` and `CLAUDE.md` override this skill. If they describe another architecture, follow them and stop using this skill.
 2. **Then the local convention** for names and file split. File names below, such as `routes.ts`, are examples. Map the rings to the names the project uses, and do not rename files to fit this skill.
-3. **Then the rules below.** Dependency and security rules beat neighbouring code: where existing code breaks one, the lines you add still follow it. Names, file split and style follow the neighbouring code; say so when that differs from this skill.
+3. **Then the rules below.** Only names, file split and style follow the neighbouring code; say so when that differs from this skill. Every other rule applies to the lines you add, even where existing code breaks it.
 4. **Change only what the task needs.** Do not refactor other modules.
 
 ## The Dependency Rule
@@ -108,7 +108,7 @@ Small kernel files that import nothing, such as error classes or retry helpers, 
 Items 1–5 are **High** (Dependency Rule broken), 6–9 are **Medium**. Report each as `file:line — ring A → ring B — fix (examples.md §N)`.
 
 1. ORM, schema, row types or a transaction object outside infrastructure?
-2. An SDK, `process.env` or a token outside adapters, configuration and the composition root?
+2. An SDK outside adapters, or `process.env` or a token outside adapters, configuration and the composition root?
 3. A service takes the container or creates its own repository or adapter? Name it: **service locator**.
 4. Repository or port signatures leak row or SDK types?
 5. The domain gains I/O; an adapter imports a module; a module imports another module's internals?

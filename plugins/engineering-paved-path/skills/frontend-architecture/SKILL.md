@@ -11,14 +11,14 @@ Placement and structure rules for React 19 / Next.js 15+ apps. Parts marked **Ap
 
 1. **Project rules win.** `docs/architecture.md`, `AGENTS.md` and `CLAUDE.md` override this skill.
 2. **Then the existing local convention.** Before creating a file, look at 2–3 sibling folders and copy their structure, naming case and file split. When siblings disagree, follow the newest or most refactored ones. **One structure per codebase** [S11]: don't introduce `features/`, `shared/`, `domain/` or a new naming case next to an existing layout.
-3. **Then the rules below.** They decide *which level* code belongs to; the convention decides *what that level is called*. Dependency and security rules beat neighbouring code: where existing code breaks one, the lines you add still follow it. Names, file split and style follow the neighbouring code; say so when that differs from this skill (client pages, an aggregate barrel).
+3. **Then the rules below.** They decide *which level* code belongs to; the convention decides *what that level is called*. Only names, file split and style follow the neighbouring code; say so when that differs from this skill. Every other rule applies to the lines you add, even where existing code breaks it. The two exceptions are client pages in an app that fetches its data on the client and an existing aggregate barrel: follow those and say so.
 4. **Change only what the task needs.** Existing lines stay as they are, even in a file you edit: don't restructure or rewrite their imports as a side effect. A migration is a separate, agreed change.
 
 ## Core principles
 
 1. **Colocate, then promote.** Placement is decided by **who uses the code**: next to its only consumer; promote one level up when a consumer *outside* the current folder/route subtree appears; demote when it loses one [S30][S33].
 2. **Organize by feature/route, not by file type,** once the app has more than a handful of screens. Type folders only for genuinely generic shared code [S25][S27].
-3. **One-way dependencies:** shared → features → routes/app. Sibling features/routes never import each other's private code; promote it or compose in the page. [S25][S48][S49].
+3. **One-way dependencies:** shared → features → routes/app. Sibling features/routes never import each other's private code; promote it or compose in the page [S25][S48][S49].
 4. **Reuse before writing; abstract late (AHA).** Before writing a helper, constant or component, **search for an existing one** and reuse or promote it. Moving an *identical* function up a level for a second consumer is promotion, and it's always fine. *Generalizing* similar-but-different code (new params or flags to cover cases) waits for the third real use: duplication beats the wrong abstraction [S40].
 
 ## Where things go — quick reference

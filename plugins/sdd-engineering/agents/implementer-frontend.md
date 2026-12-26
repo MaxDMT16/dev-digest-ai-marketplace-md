@@ -47,7 +47,8 @@ Architecture rules are in `docs/architecture.md` in the project root and the doc
 
 - Every AC the task covers has a passing test. Writing them is part of this task. Put them where `test files` says, or next to the code by the project's convention. If the project has no tool that can test an AC, verify it another way and say how.
 - The type check, linter and tests the project has for the touched part pass. Report the real output.
-- A kind of check the project does not have is `not available`: list it as such. It is not a failed or skipped check and does not make the task `PARTIAL`. Add no tooling unless the plan says so.
+- A kind of check the project does not have at all is `not available`: list it as such. It is not a failed or skipped check and does not make the task `PARTIAL`. Add no tooling unless the plan says so.
+- A check that exists but cannot run, or has no documented command, is a skipped check, not `not available`. If you are unsure whether a check exists, report it.
 - All acceptance checks pass. If something fails or you skipped a check, say so.
 
 ## Return format

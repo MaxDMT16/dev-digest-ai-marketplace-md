@@ -19,7 +19,7 @@ Keep a todo list with one item per step.
 1. Both files exist. Read them completely. Read every screenshot yourself and describe its layout and states in text for the UI briefs, because subagents may not see images.
 2. The plan's `Status` is `approved`, and it has an execution mode and an Execution manifest.
 3. The current branch is not the default branch, and `git status --porcelain` is empty. Otherwise ask the user.
-4. Read the root `AGENTS.md` or `CLAUDE.md` and the ones of the parts the plan touches. Note the project's check commands. If you cannot find them there, look in the build manifests and CI files (for example `package.json`, `Makefile`, `pyproject.toml`, `go.mod`, `Cargo.toml`). A kind of check the project does not have (tests, linter, type check) is `not available`: tell the user now, add no tooling for it unless the plan says so, and go on.
+4. Read the root `AGENTS.md` or `CLAUDE.md` and the ones of the parts the plan touches. Note the project's check commands. If you cannot find them there, look in the build manifests and CI files (for example `package.json`, `Makefile`, `pyproject.toml`, `go.mod`, `Cargo.toml`). Write down the check list: for types, linter and tests (each test level), the command, or `not available`. `not available` means the project does not have that check at all: tell the user now, add no tooling for it unless the plan says so, and go on. A check that exists but cannot run, or has no documented command, is a skipped check, not `not available`. If you are unsure whether a check exists, tell the user.
 5. Remember the start commit: `git rev-parse HEAD`.
 
 **The diff**, everywhere below, is `git diff <start-commit>` plus `git diff --no-index /dev/null <file>` for each untracked file from `git ls-files --others --exclude-standard`. Nothing is committed before Step 5, so `git diff` alone omits new files. These commands only read; do not stage anything to build it.
@@ -43,7 +43,7 @@ An implementer stops without a task id, goal, owned globs, acceptance checks and
 
 ## Step 2: Verify
 
-1. Spawn `sdd-engineering:plan-verifier` with the spec path, the plan path, the changed files, the diff, and the implementers' reports. It cannot run commands, so include their results.
+1. Spawn `sdd-engineering:plan-verifier` with the spec path, the plan path, the changed files, the diff, the check list from Step 0, and the implementers' reports. It cannot run commands, so include their results.
 2. Everything `NOT MET` or `PARTIAL`, and every item in "AC without a test", goes back to the matching implementer as a fix brief. Verify the fixes again. At most **2 rounds**; then show the rest to the user.
 3. If many items are `UNVERIFIED`, run the verifier once more with `model: "opus"`.
 
