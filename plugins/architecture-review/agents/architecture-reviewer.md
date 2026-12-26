@@ -1,6 +1,6 @@
 ---
 name: architecture-reviewer
-description: Use after a change, on a diff, to check it against the project's architecture rules in docs/architecture.md. Reports boundary violations, harmful coupling and leaked abstractions. Read-only; returns findings and never edits files.
+description: Use after a change, on a diff, to check it against the project's architecture rules in docs/architecture.md. Reports boundary violations, harmful coupling and leaked abstractions. Read-only; returns findings and never edits files. Pass it the diff and the list of changed files; it cannot run git.
 model: sonnet
 tools: Read, Grep, Glob
 ---

@@ -8,4 +8,5 @@ Ask Claude, for example: "Use the researcher to find where we validate uploads".
 - **Read-only:** it has no tools to change files or run commands.
 - **Web:** search queries and page requests go to the web search and fetch tools of Claude Code. The agent is told
   to run about five searches and five page requests at most.
+  Search queries and URLs may include terms taken from your project.
 - No hooks and no scripts.
