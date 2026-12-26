@@ -1,7 +1,7 @@
 # Design: catalog site for the marketplace
 
 Date: 2026-12-26
-Status: design approved by the owner on 2026-12-26; this document is waiting for review
+Status: approved by the owner on 2026-12-26
 
 ## Goal
 
@@ -34,7 +34,7 @@ site/
 
 - Vite, React and TypeScript. All dependencies belong to `site/`; the root and `plugins/` stay without a
   `package.json`.
-- The builder is TypeScript run directly by Node (22.18 or later), so it shares the item types with the site.
+- The builder is TypeScript run directly by Node (22.22.2 or later), so it shares the item types with the site.
 - The app downloads `catalog.json` as a file with a content hash in its name. A cached page therefore never
   gets an index from another build.
 
